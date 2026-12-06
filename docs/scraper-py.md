@@ -23,3 +23,22 @@ OAI-PMH nu este implementat: detaliile lui (URL de bază, seturi, formate) nu se
 - `harvest_step(client, categorie, stare)` face exact o cerere și întoarce `(intrări, stare_nouă, terminat)`; nu modifică starea primită.
 - Fereastra curentă este ultima din listă. Dacă are peste 30000 de rezultate, se împarte în două, cu jumătatea mai nouă deasupra, ca ordinea de la nou la vechi să se păstreze.
 - După o întrerupere, pasul următor reia exact din `offset`-ul salvat.
+
+## queue_db: coada SQLite
+
+Fișier: `db_path` din `config.json`. Mod WAL, `synchronous=FULL`; fiecare scriere este o tranzacție `BEGIN IMMEDIATE`, deci o întrerupere de curent lasă baza în ultima stare confirmată.
+
+| Tabel | Conținut |
+|---|---|
+| `articles` | un rând per articol: ultima versiune, metadate, `status` (`pending`, `done`, `failed`, `skipped`), cale, SHA-256, dimensiune, eroare, încercări |
+| `memberships` | (subcategorie `cs.*`, articol): baza pentru `index.csv`, inclusiv cross-list-uri |
+| `harvest` | starea harvester-ului per subcategorie (JSON) și `finished` |
+| `settings` | valori JSON: tranșa de zi, blocarea la 403 etc. |
+
+Reguli:
+- Un articol devine `pending` doar la recoltarea propriei categorii primare și doar cât timp `pending + done` < plafon; altfel `skipped`.
+- Cross-list-urile și articolele cu categorie primară din afara `cs` rămân `skipped` (apar doar în `index.csv`).
+- `record_page` salvează intrările paginii și starea harvester-ului în aceeași tranzacție.
+- Mărirea plafonului (`apply_cap`) promovează cele mai noi articole `skipped` și redeschide recoltarea.
+- `next_pending` alege categoria cu cele mai puține PDF-uri `done`, apoi cel mai nou articol.
+- `estimate`: PDF-uri rămase × `pdf_interval_seconds` și × dimensiunea medie descărcată (2 MB până la primele date reale).
