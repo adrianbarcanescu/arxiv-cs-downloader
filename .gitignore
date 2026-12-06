@@ -234,3 +234,4 @@ config.json
 *.exe
 _referinte/
 .claude/settings.local.json
+data/

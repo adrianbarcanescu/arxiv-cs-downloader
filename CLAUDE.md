@@ -146,7 +146,7 @@ Reguli:
 - [x] Etapele 0–2: plan aprobat
 - [x] SSH configurat, repository clonat în `Proiect`
 - [x] Pas 0: setări Claude Code, verificare unelte, primul commit
-- [ ] Structura de foldere și `config.json`
+- [x] Structura de foldere și `config.json`
 - [ ] `scraper-py`: client arXiv (API / OAI-PMH)
 - [ ] `core-c`: pdfcheck
 - [ ] queue, downloader, organizer

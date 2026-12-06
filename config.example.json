@@ -1,0 +1,10 @@
+{
+  "pdf_root": "D:\\Documente\\MENIU\\Roblox\\Roblox First Game\\Documentatie\\CS",
+  "db_path": "D:\\Documente\\MENIU\\Roblox\\Roblox First Game\\Documentatie\\Proiect\\data\\queue.sqlite",
+  "min_submitted_date": "2000-01-01",
+  "request_interval_seconds": 3,
+  "per_category_limit": null,
+  "categories": [],
+  "server_host": "127.0.0.1",
+  "server_port": 8765
+}
