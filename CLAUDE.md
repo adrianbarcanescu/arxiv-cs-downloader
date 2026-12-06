@@ -160,3 +160,4 @@ Reguli:
 - [x] programator: fereastra de noapte 22:00–06:00, tranșe orare ziua cu aprobare, Task Scheduler, blocare instanță unică
 - [x] server local și `ui`
 - [x] teste; probă pe `cs.GL` cu 20 de PDF-uri (vezi `docs/proba-cs-gl.md`)
+- [x] arhivă de distribuție: GitHub Release `v1.0.0`, instalare cu `install.cmd` (vezi `docs/distributie.md`)
