@@ -3,8 +3,12 @@
   "db_path": "D:\\Documente\\MENIU\\Roblox\\Roblox First Game\\Documentatie\\Proiect\\data\\queue.sqlite",
   "min_submitted_date": "2000-01-01",
   "request_interval_seconds": 3,
-  "per_category_limit": null,
+  "pdf_interval_seconds": 15,
+  "per_category_limit": 500,
   "categories": [],
+  "night_start": "22:00",
+  "night_end": "06:00",
+  "tranche_minutes": 60,
   "server_host": "127.0.0.1",
   "server_port": 8765
 }

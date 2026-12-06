@@ -90,3 +90,17 @@ def test_rename_missing_source_raises(checker, tmp_path):
 def test_sha256_matches_hashlib(checker):
     data = bytes(range(256)) * 300
     assert checker.sha256(data) == hashlib.sha256(data).hexdigest()
+
+
+def test_rename_error_includes_win32_code(checker, tmp_path):
+    with pytest.raises(PdfCheckError, match="Win32 2"):
+        checker.rename(tmp_path / "absent.part", tmp_path / "b.pdf")
+
+
+def test_path_with_nul_is_rejected(checker, tmp_path):
+    with pytest.raises(PdfCheckError):
+        checker.verify(str(tmp_path / "a") + "\0b.part")
+
+
+def test_sha256_accepts_bytearray(checker):
+    assert checker.sha256(bytearray(b"abc")) == hashlib.sha256(b"abc").hexdigest()

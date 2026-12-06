@@ -22,7 +22,10 @@ Documentație per modul: [core-c](core-c.md), [scraper-py](scraper-py.md).
 | `db_path` | cale | fișierul SQLite al cozii |
 | `min_submitted_date` | `YYYY-MM-DD` | cel puțin `2000-01-01` |
 | `request_interval_seconds` | număr | cel puțin 3 |
-| `per_category_limit` | `null` sau întreg ≥ 1 | plafon opțional per subcategorie |
+| `pdf_interval_seconds` | număr | cel puțin 15 (`Crawl-delay` din `arxiv.org/robots.txt`) |
+| `per_category_limit` | întreg ≥ 1 | plafon obligatoriu per subcategorie (implicit 500; se schimbă și din UI) |
+| `night_start`, `night_end` | `HH:MM` | fereastra de noapte, ora locală (implicit 22:00–06:00) |
+| `tranche_minutes` | întreg 1–480 | durata unei tranșe de zi (implicit 60) |
 | `categories` | listă de coduri | goală = toate cele 40 de subcategorii `cs.*` |
 | `server_host` | text | doar `127.0.0.1` |
 | `server_port` | întreg | 1024–65535 |

@@ -21,6 +21,7 @@ enum pdfcheck_status {
 
 PDFCHECK_API void pdfcheck_sha256(const unsigned char *data, size_t length, unsigned char digest[32]);
 PDFCHECK_API int pdfcheck_verify(const wchar_t *path, unsigned char digest[32], long long *size);
-PDFCHECK_API int pdfcheck_rename(const wchar_t *source, const wchar_t *target);
+PDFCHECK_API int pdfcheck_rename(const wchar_t *source, const wchar_t *target,
+                                 unsigned long *win_error);
 
 #endif

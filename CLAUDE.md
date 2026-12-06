@@ -155,7 +155,7 @@ Reguli:
 - [x] Pas 0: setări Claude Code, verificare unelte, primul commit
 - [x] Structura de foldere și `config.json`
 - [x] `scraper-py`: client arXiv (API; OAI-PMH nu, lipsește din surse)
-- [ ] `core-c`: pdfcheck
+- [x] `core-c`: pdfcheck
 - [ ] queue, downloader, organizer
 - [ ] programator: fereastra de noapte 22:00–06:00, tranșe orare ziua cu aprobare, Task Scheduler, blocare instanță unică
 - [ ] server local și `ui`

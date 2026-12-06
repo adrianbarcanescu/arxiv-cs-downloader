@@ -15,7 +15,7 @@ Produce `build/pdfcheck.dll` și `build/test_pdfcheck.exe` (excluse din Git). Fl
 | Funcție | Rezultat |
 |---|---|
 | `int pdfcheck_verify(const wchar_t *path, unsigned char digest[32], long long *size)` | `0` valid, `1` deschidere, `2` citire, `3` antet `%PDF-` lipsă, `4` `%%EOF` lipsă în ultimii 1024 de octeți |
-| `int pdfcheck_rename(const wchar_t *src, const wchar_t *dst)` | `0` sau `5`; `MoveFileExW` cu `MOVEFILE_REPLACE_EXISTING \| MOVEFILE_WRITE_THROUGH` |
+| `int pdfcheck_rename(const wchar_t *src, const wchar_t *dst, unsigned long *win_error)` | `0` sau `5` + cod Win32; `MoveFileExW` cu `MOVEFILE_REPLACE_EXISTING \| MOVEFILE_WRITE_THROUGH` |
 | `void pdfcheck_sha256(const unsigned char *data, size_t len, unsigned char digest[32])` | SHA-256 al unui buffer |
 
 Căile sunt UTF-16 (`wchar_t`), deci titlurile cu diacritice funcționează.

@@ -1,8 +1,13 @@
 import ctypes
+import time
 from pathlib import Path
 from typing import NamedTuple
 
 DEFAULT_DLL = Path(__file__).resolve().parents[2] / "build" / "pdfcheck.dll"
+
+LOCKED_ERRORS = (5, 32)
+RENAME_ATTEMPTS = 3
+RENAME_RETRY_SECONDS = 0.1
 
 REASONS = {
     1: "fisier inaccesibil",
@@ -35,7 +40,11 @@ class PdfCheck:
             ctypes.POINTER(ctypes.c_longlong),
         ]
         self.lib.pdfcheck_verify.restype = ctypes.c_int
-        self.lib.pdfcheck_rename.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+        self.lib.pdfcheck_rename.argtypes = [
+            ctypes.c_wchar_p,
+            ctypes.c_wchar_p,
+            ctypes.POINTER(ctypes.c_ulong),
+        ]
         self.lib.pdfcheck_rename.restype = ctypes.c_int
         self.lib.pdfcheck_sha256.argtypes = [
             ctypes.c_char_p,
@@ -45,6 +54,7 @@ class PdfCheck:
         self.lib.pdfcheck_sha256.restype = None
 
     def verify(self, path):
+        _check_path(path)
         digest = ctypes.create_string_buffer(32)
         size = ctypes.c_longlong(0)
         code = self.lib.pdfcheck_verify(str(path), digest, ctypes.byref(size))
@@ -54,10 +64,26 @@ class PdfCheck:
         return CheckResult(False, REASONS.get(code, f"cod {code}"), sha, size.value)
 
     def rename(self, source, target):
-        if self.lib.pdfcheck_rename(str(source), str(target)) != 0:
-            raise PdfCheckError(f"redenumire esuata: {source} -> {target}")
+        _check_path(source)
+        _check_path(target)
+        error = ctypes.c_ulong(0)
+        for attempt in range(RENAME_ATTEMPTS):
+            if self.lib.pdfcheck_rename(str(source), str(target), ctypes.byref(error)) == 0:
+                return
+            if error.value not in LOCKED_ERRORS or attempt == RENAME_ATTEMPTS - 1:
+                break
+            time.sleep(RENAME_RETRY_SECONDS)
+        raise PdfCheckError(
+            f"redenumire esuata (Win32 {error.value}): {source} -> {target}"
+        )
 
     def sha256(self, data):
         digest = ctypes.create_string_buffer(32)
+        data = bytes(data)
         self.lib.pdfcheck_sha256(data, len(data), digest)
         return digest.raw.hex()
+
+
+def _check_path(path):
+    if "\0" in str(path):
+        raise PdfCheckError("cale cu caracter NUL")

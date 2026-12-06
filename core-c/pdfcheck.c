@@ -215,10 +215,12 @@ int pdfcheck_verify(const wchar_t *path, unsigned char digest[32], long long *si
     return PDFCHECK_OK;
 }
 
-int pdfcheck_rename(const wchar_t *source, const wchar_t *target)
+int pdfcheck_rename(const wchar_t *source, const wchar_t *target, unsigned long *win_error)
 {
+    *win_error = 0;
     if (MoveFileExW(source, target, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         return PDFCHECK_OK;
     }
+    *win_error = GetLastError();
     return PDFCHECK_ERR_RENAME;
 }

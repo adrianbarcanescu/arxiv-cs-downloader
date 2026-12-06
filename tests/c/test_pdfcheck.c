@@ -66,7 +66,11 @@ int main(void)
 
     expect(pdfcheck_verify(L"c_test_absent.part", digest, &size) == PDFCHECK_ERR_OPEN, "open");
 
-    expect(pdfcheck_rename(L"c_test_ok.part", L"c_test_ok.pdf") == PDFCHECK_OK, "rename");
+    unsigned long win_error = 0;
+    expect(pdfcheck_rename(L"c_test_ok.part", L"c_test_ok.pdf", &win_error) == PDFCHECK_OK, "rename");
+    expect(pdfcheck_rename(L"c_test_absent.part", L"c_test_x.pdf", &win_error) == PDFCHECK_ERR_RENAME,
+           "rename missing");
+    expect(win_error == 2, "win error file not found");
     expect(pdfcheck_verify(L"c_test_ok.pdf", digest, &size) == PDFCHECK_OK, "renamed ok");
 
     _wremove(L"c_test_ok.pdf");
