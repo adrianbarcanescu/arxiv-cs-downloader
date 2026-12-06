@@ -10,7 +10,7 @@ data/          baza SQLite (local, exclus din Git)
 config.json    configurație locală (exclus din Git)
 ```
 
-`core-c/` și `ui/` se creează odată cu modulele lor.
+Documentație per modul: [core-c](core-c.md), [scraper-py](scraper-py.md).
 
 ## Configurație
 

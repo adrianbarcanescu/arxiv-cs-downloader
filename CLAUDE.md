@@ -83,13 +83,20 @@ Condiție de actualitate: nicio sursă sau metodă anterioară anului 2000. Conc
 ## Decizii aprobate
 
 1. Metadate: OAI-PMH (set `cs`) sau arXiv API (`export.arxiv.org/api/query`). Interogările API se împart pe intervale `submittedDate` (paginare de cel mult 2000 pe cerere, maxim 30000 pe interogare).
-2. PDF-uri: descărcare directă, o singură conexiune, maxim o cerere la 3 secunde. La HTTP 403 oprire imediată, fără reîncercări. Amazon S3 (requester pays, arhive pe luni, nu pe categorii) nu se folosește.
+2. PDF-uri (decizie Adrian, 2026-12-06): descărcare directă de pe `arxiv.org/pdf/`, o singură conexiune, minim 15 secunde între cereri (`Crawl-delay: 15` din `arxiv.org/robots.txt`). Limita de 3 secunde rămâne doar pentru cererile API de metadate. La HTTP 403 oprire imediată, fără reîncercări. Amazon S3 nu se folosește.
 3. Filtru temporal: doar articole cu `submittedDate` >= 2000-01-01.
 4. Deduplicare: fiecare PDF se salvează o singură dată, în folderul categoriei primare (`arxiv:primary_category`). Cross-list-urile apar doar în `index.csv` din folderul fiecărei subcategorii.
 5. Versiuni: doar ultima versiune. Nume fișier: `<id>v<n> - <titlu scurtat>.pdf`, cu calea totală sub 260 de caractere.
 6. Subfoldere: numele exact al subcategoriei (ex. `Computational Engineering, Finance, and Science`), create automat în `CS`.
 7. Reluare: stare per articol în SQLite (`pending`, `done`, `failed`, `skipped`); scriere `.part` → verificare C → redenumire `.pdf`; la pornire `.part` rămase se șterg; se salvează `resumptionToken` / `start`.
-8. Estimare de timp și spațiu afișată înainte de start; plafon opțional per subcategorie.
+8. Plafon obligatoriu per subcategorie (implicit 500 PDF-uri, setabil în `config.json` și în UI; nu poate fi dezactivat), ordonare de la cele mai noi la cele mai vechi, ca să nu se descarce corpusul complet (`bulk_data.html`). Estimare de timp și spațiu afișată înainte de start.
+
+9. Programare (decizie Adrian, 2026-12-06), ora locală Europe/Bucharest:
+   - Noapte: rulare continuă 22:00–06:00 (8 ore), apoi oprire automată.
+   - Zi (06:00–22:00): rulare în tranșe de 1 oră; la finalul fiecărei tranșe descărcarea intră în pauză și UI cere aprobarea lui Adrian pentru încă o oră (notificare Windows + dialog în UI). Fără răspuns, rămâne în pauză.
+   - Pornire automată la 22:00 prin Windows Task Scheduler (`schtasks`, opțiunea de trezire a calculatorului); fereastra, durata tranșei și ora de start sunt setabile în `config.json`.
+   - Rezistență la întreruperi: starea se salvează în SQLite (tranzacție) după fiecare PDF și după fiecare pagină de metadate; la orice pornire, inclusiv după crash sau oprirea curentului, programul continuă exact de unde a rămas, fără duplicate și fără a relua de la capăt. Un singur proces activ (fișier de blocare), ca să nu ruleze două instanțe simultan.
+   - Contorul de timp al tranșei și plafoanele per subcategorie se păstrează între sesiuni.
 
 ## Arhitectură
 
@@ -150,5 +157,6 @@ Reguli:
 - [x] `scraper-py`: client arXiv (API; OAI-PMH nu, lipsește din surse)
 - [ ] `core-c`: pdfcheck
 - [ ] queue, downloader, organizer
+- [ ] programator: fereastra de noapte 22:00–06:00, tranșe orare ziua cu aprobare, Task Scheduler, blocare instanță unică
 - [ ] server local și `ui`
 - [ ] teste; probă pe `cs.GL` cu 20 de PDF-uri
