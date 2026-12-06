@@ -58,7 +58,7 @@ def build_search_query(category, start_date, end_date):
     )
 
 
-def build_url(search_query, start, max_results):
+def build_url(search_query, start, max_results, descending=False):
     if not 0 < max_results <= MAX_PAGE_SIZE:
         raise ValueError(f"max_results intre 1 si {MAX_PAGE_SIZE}")
     if start < 0 or start + max_results > MAX_RESULTS_PER_QUERY:
@@ -68,7 +68,7 @@ def build_url(search_query, start, max_results):
         "start": start,
         "max_results": max_results,
         "sortBy": "submittedDate",
-        "sortOrder": "ascending",
+        "sortOrder": "descending" if descending else "ascending",
     }
     return f"{API_URL}?{urllib.parse.urlencode(params)}"
 
@@ -181,50 +181,8 @@ class ArxivClient:
         self.limiter = limiter
         self.opener = opener
 
-    def query(self, search_query, start, max_results):
-        url = build_url(search_query, start, max_results)
+    def query(self, search_query, start, max_results, descending=False):
+        url = build_url(search_query, start, max_results, descending)
         self.limiter.wait()
         return parse_feed(self.opener(url))
 
-
-def harvest(
-    client,
-    category,
-    start_date,
-    end_date,
-    page_size=MAX_PAGE_SIZE,
-    cap=MAX_RESULTS_PER_QUERY,
-):
-    start_date = max(start_date, EARLIEST_DATE)
-    if start_date > end_date:
-        return
-    search_query = build_search_query(category, start_date, end_date)
-    page = client.query(search_query, 0, page_size)
-    if page.total_results > cap:
-        if start_date == end_date:
-            raise ArxivApiError(f"{category} {start_date}: peste {cap} rezultate/zi")
-        middle = start_date + (end_date - start_date) // 2
-        yield from harvest(client, category, start_date, middle, page_size, cap)
-        yield from harvest(
-            client,
-            category,
-            middle + datetime.timedelta(days=1),
-            end_date,
-            page_size,
-            cap,
-        )
-        return
-    offset = 0
-    while True:
-        for item in page.entries:
-            if item.published >= EARLIEST_DATE:
-                yield item
-        offset += len(page.entries)
-        if offset >= page.total_results:
-            return
-        if not page.entries:
-            raise ArxivApiError(
-                f"{category} {start_date}..{end_date}: pagina goala la {offset}"
-                f" din {page.total_results}"
-            )
-        page = client.query(search_query, offset, min(page_size, cap - offset))

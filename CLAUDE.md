@@ -83,7 +83,7 @@ Condiție de actualitate: nicio sursă sau metodă anterioară anului 2000. Conc
 ## Decizii aprobate
 
 1. Metadate: OAI-PMH (set `cs`) sau arXiv API (`export.arxiv.org/api/query`). Interogările API se împart pe intervale `submittedDate` (paginare de cel mult 2000 pe cerere, maxim 30000 pe interogare).
-2. PDF-uri (decizie Adrian, 2026-12-06): descărcare directă de pe `arxiv.org/pdf/`, o singură conexiune, minim 15 secunde între cereri (`Crawl-delay: 15` din `arxiv.org/robots.txt`). Limita de 3 secunde rămâne doar pentru cererile API de metadate. La HTTP 403 oprire imediată, fără reîncercări. Amazon S3 nu se folosește.
+2. PDF-uri (decizie Adrian, 2026-12-06): descărcare directă de pe `export.arxiv.org/pdf/` (gazda dedicată accesului programatic, conform `bulk_data.html`; ales de Adrian în locul `arxiv.org/pdf/`), o singură conexiune, minim 15 secunde între cereri (`Crawl-delay: 15` din `arxiv.org/robots.txt`). Limita de 3 secunde rămâne doar pentru cererile API de metadate. La HTTP 403 oprire imediată, fără reîncercări. Amazon S3 nu se folosește.
 3. Filtru temporal: doar articole cu `submittedDate` >= 2000-01-01.
 4. Deduplicare: fiecare PDF se salvează o singură dată, în folderul categoriei primare (`arxiv:primary_category`). Cross-list-urile apar doar în `index.csv` din folderul fiecărei subcategorii.
 5. Versiuni: doar ultima versiune. Nume fișier: `<id>v<n> - <titlu scurtat>.pdf`, cu calea totală sub 260 de caractere.

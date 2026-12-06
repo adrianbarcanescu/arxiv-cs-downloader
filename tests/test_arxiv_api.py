@@ -10,7 +10,6 @@ from arxivdl.arxiv_api import (
     RateLimiter,
     build_search_query,
     build_url,
-    harvest,
     parse_feed,
 )
 
@@ -171,51 +170,6 @@ def test_client_403_raises_forbidden_without_retry():
     assert len(opener.urls) == 1
 
 
-def test_harvest_pages_through_results():
-    first = feed(3, 0, [entry("0101001", 1), entry("0101002", 1)])
-    second = feed(3, 2, [entry("0101003", 1)])
-    client, opener = make_client([first, second])
-    items = list(
-        harvest(
-            client,
-            "cs.GL",
-            datetime.date(2001, 1, 1),
-            datetime.date(2001, 12, 31),
-            page_size=2,
-        )
-    )
-    assert [i.arxiv_id for i in items] == ["0101001", "0101002", "0101003"]
-    assert len(opener.urls) == 2
-
-
-def test_harvest_splits_interval_over_cap():
-    too_many = feed(40000, 0, [])
-    left = feed(1, 0, [entry("0101001", 1)])
-    right = feed(1, 0, [entry("0107001", 1)])
-    client, opener = make_client([too_many, left, right])
-    items = list(
-        harvest(
-            client,
-            "cs.GL",
-            datetime.date(2001, 1, 1),
-            datetime.date(2001, 12, 31),
-            page_size=2,
-            cap=30000,
-        )
-    )
-    assert [i.arxiv_id for i in items] == ["0101001", "0107001"]
-    assert len(opener.urls) == 3
-
-
-def test_harvest_skips_entries_before_2000():
-    old = feed(1, 0, [entry("cs/9912001", 1, published="1999-12-30T10:00:00Z")])
-    client, _ = make_client([old])
-    items = list(
-        harvest(client, "cs.GL", datetime.date(2000, 1, 1), datetime.date(2000, 1, 31))
-    )
-    assert items == []
-
-
 def test_urllib_opener_maps_http_403(monkeypatch):
     import urllib.error
 
@@ -242,22 +196,6 @@ def test_urllib_opener_wraps_timeout(monkeypatch):
     monkeypatch.setattr(arxiv_api.urllib.request, "urlopen", fake_urlopen)
     with pytest.raises(ArxivApiError):
         arxiv_api.urllib_opener("https://export.arxiv.org/api/query")
-
-
-def test_harvest_empty_page_before_total_raises():
-    first = feed(3, 0, [entry("0101001", 1)])
-    empty = feed(3, 1, [])
-    client, _ = make_client([first, empty])
-    with pytest.raises(ArxivApiError, match="pagina goala"):
-        list(
-            harvest(
-                client,
-                "cs.GL",
-                datetime.date(2001, 1, 1),
-                datetime.date(2001, 12, 31),
-                page_size=1,
-            )
-        )
 
 
 def test_parse_feed_missing_primary_term_raises():
