@@ -14,6 +14,7 @@ EXTRA = {
     "build/pdfcheck.dll": "build/pdfcheck.dll",
     "packaging/install.cmd": "install.cmd",
     "packaging/install.ps1": "packaging/install.ps1",
+    "packaging/setup_config.py": "packaging/setup_config.py",
     "packaging/CITESTE-MA.md": "CITESTE-MA.md",
 }
 ASCII_ONLY = ["packaging/install.cmd", "packaging/install.ps1"]

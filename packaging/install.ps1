@@ -19,6 +19,7 @@ $ScraperDir = Join-Path $Root 'scraper-py'
 $ConfigPath = Join-Path $Root 'config.json'
 $DataDir = Join-Path $Root 'data'
 $DllPath = Join-Path $Root 'build\pdfcheck.dll'
+$SetupScript = Join-Path $Root 'packaging\setup_config.py'
 
 function Write-Step([string]$Text) {
     Write-Host ''
@@ -34,7 +35,7 @@ function Stop-Install([string]$Text) {
 function Confirm-Choice([string]$Question, [string]$Preset, [bool]$Default) {
     if ($Preset -eq 'Yes') { return $true }
     if ($Preset -eq 'No') { return $false }
-    if ($Unattended) { return $Default }
+    if ($Unattended) { return $false }
     $hint = if ($Default) { '[D/n]' } else { '[d/N]' }
     while ($true) {
         $answer = (Read-Host "$Question $hint").Trim().ToLower()
@@ -125,20 +126,18 @@ if (Test-Path $ConfigPath) {
     }
     New-Item -ItemType Directory -Force -Path $PdfRoot | Out-Null
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
-    $writer = "import json, sys; keys = {'pdf_root': sys.argv[2], 'db_path': sys.argv[3], 'min_submitted_date': '2000-01-01', 'request_interval_seconds': 3, 'pdf_interval_seconds': 15, 'per_category_limit': 500, 'categories': [], 'night_start': '22:00', 'night_end': '06:00', 'tranche_minutes': 60, 'server_host': '127.0.0.1', 'server_port': 8765}; open(sys.argv[1], 'w', encoding='utf-8').write(json.dumps(keys, indent=2, ensure_ascii=False) + chr(10))"
-    & $py.Python -I -c $writer $ConfigPath $PdfRoot (Join-Path $DataDir 'queue.sqlite')
+    & $py.Python -I $SetupScript create $ConfigPath $PdfRoot (Join-Path $DataDir 'queue.sqlite')
     if ($LASTEXITCODE -ne 0) { Stop-Install 'Nu am putut scrie config.json.' }
     Write-Host "[OK] config.json creat; PDF-urile vor fi in: $PdfRoot"
 }
 
 Write-Step '3/5 Verificare'
 if (-not (Test-Path $DllPath)) { Stop-Install "Lipseste $DllPath. Descarca din nou arhiva." }
-$check = "import sys; sys.path.insert(0, sys.argv[2]); from arxivdl.config import load_config; from arxivdl.pdfcheck import PdfCheck; load_config(sys.argv[1]); PdfCheck(); print('ok')"
-$result = & $py.Python -I -c $check $ConfigPath $ScraperDir
-if ($LASTEXITCODE -ne 0 -or $result -ne 'ok') {
+$Port = & $py.Python -I $SetupScript check $ConfigPath $ScraperDir
+if ($LASTEXITCODE -ne 0 -or -not $Port) {
     Stop-Install 'Verificarea a esuat (config.json sau pdfcheck.dll). Mesajul de mai sus spune cauza.'
 }
-Write-Host '[OK] Configuratia si verificatorul PDF (pdfcheck.dll) functioneaza.'
+Write-Host "[OK] Configuratia si verificatorul PDF (pdfcheck.dll) functioneaza; interfata: http://127.0.0.1:$Port/"
 
 $Launcher = Join-Path $Root 'porneste.cmd'
 $launcherText = "@echo off`r`nchcp 65001 >nul`r`ncd /d `"%~dp0scraper-py`"`r`nstart `"`" `"$($py.Pythonw)`" -m arxivdl serve --config `"%~dp0config.json`"`r`n"
@@ -168,7 +167,7 @@ if (Confirm-Choice 'Activez rularea automata in fiecare noapte (22:00-06:00, cu 
 Write-Step '5/5 Pornire'
 if (Confirm-Choice 'Pornesc aplicatia acum (se deschide in browser)?' $Start $true) {
     Start-Process -FilePath $py.Pythonw -WorkingDirectory $ScraperDir -ArgumentList @('-m', 'arxivdl', 'serve', '--config', "`"$ConfigPath`"")
-    Write-Host '[OK] Aplicatia porneste la http://127.0.0.1:8765/'
+    Write-Host "[OK] Aplicatia porneste la http://127.0.0.1:$Port/"
 }
 
 Write-Host ''
