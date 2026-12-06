@@ -27,6 +27,7 @@ Data viitoare pornești aplicația cu dublu-clic pe `porneste.cmd`, creat de ins
 
 - **Noaptea (22:00–06:00):** rulează continuu, apoi se oprește singură.
 - **Ziua:** descarcă doar în tranșe de o oră, pornite din interfață. La finalul fiecărei tranșe primești o notificare și un dialog: continui încă o oră sau rămâi în pauză. Dacă nu răspunzi, rămâne în pauză.
+- **Mod continuu:** butonul **⏩ Rulează continuu până la oprire** descarcă zi și noapte, fără aprobări, până apeși **⏸ Pauză**.
 - **Ritm:** o cerere de metadate la cel puțin 3 s și un PDF la cel puțin 15 s, conform regulilor arXiv. Dacă arXiv răspunde HTTP 403, descărcarea se oprește imediat până deblochezi manual din interfață.
 - **Plafon:** implicit 500 de PDF-uri per subcategorie. Îl modifici din interfață; nu poate fi dezactivat.
 - **Reluare:** după oprire, închidere sau pană de curent, continuă exact de unde a rămas, fără duplicate.

@@ -10,6 +10,7 @@ Ora locală a sistemului (fusul orar Windows: GTB Standard Time = Europe/Buchare
 | Zi 06:00–22:00 | rulează doar într-o tranșă aprobată de `tranche_minutes` (60). La final: pauză, notificare Windows și dialog în UI. Fără răspuns, rămâne în pauză. |
 
 - Prima tranșă de zi pornește din UI („Pornește o tranșă”). Ziua nu se descarcă nimic fără aprobare.
+- Mod continuu („⏩ Rulează continuu până la oprire”, și în dialogul de la finalul tranșei): zi și noapte, fără aprobări și fără notificări, până la „⏸ Pauză”. Se salvează în SQLite (`settings.continuous`), deci supraviețuiește repornirii. Pauza oprește modul continuu; noaptea continuă oricum în fereastra 22:00–06:00. Instanța pornită de Task Scheduler (`--exit-at-night-end`) se oprește tot la 06:00; modul continuu rămâne activ pentru următoarea pornire.
 - Contorul tranșei (`settings.tranche`: `active`, `used_seconds`, `awaiting_approval`) e salvat în SQLite la fiecare pas, deci o repornire continuă cu timpul rămas.
 - La începutul ferestrei de noapte, tranșa de zi activă se închide.
 - Notificarea: balon Windows prin PowerShell (`System.Windows.Forms.NotifyIcon`). Textul trece prin variabile de mediu, nu prin linia de comandă.

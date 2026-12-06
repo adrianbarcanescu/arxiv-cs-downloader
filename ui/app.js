@@ -44,6 +44,10 @@ function describeState(status) {
   if (!status.worker_alive) {
     return status.last_error ? `✖ Worker oprit: ${status.last_error}` : "■ Worker oprit";
   }
+  if (status.continuous) {
+    const where = status.mode === "night" ? "noapte" : "zi";
+    return `▶ Continuu (${where}): rulează până apeși ⏸ Pauză`;
+  }
   if (status.mode === "night") {
     return `▶ Noapte: rulează până la ${status.night.end} (${formatDuration(status.remaining_seconds)} rămase)`;
   }
@@ -100,9 +104,10 @@ function render(status) {
   byId("tranche-text").textContent = tranche.active
     ? `▶ Folosit ${formatDuration(tranche.used_seconds)} din ${formatDuration(tranche.total_seconds)}`
     : "⏸ Nicio tranșă activă";
-  byId("tranche-box").hidden = status.mode === "night";
+  byId("tranche-box").hidden = status.mode === "night" || status.continuous;
   byId("approve").disabled = status.mode === "night" || status.allowed;
-  byId("pause").disabled = !(status.mode === "day" && status.allowed);
+  byId("continuous").disabled = status.continuous;
+  byId("pause").disabled = !(status.continuous || (status.mode === "day" && status.allowed));
 
   byId("blocked-box").hidden = !status.blocked;
   if (status.blocked) {
@@ -166,6 +171,7 @@ async function act(path, body = {}) {
 function wire() {
   byId("approve").addEventListener("click", () => act("/api/approve"));
   byId("pause").addEventListener("click", () => act("/api/pause"));
+  byId("continuous").addEventListener("click", () => act("/api/continuous"));
   byId("clear-block").addEventListener("click", () => act("/api/clear-block"));
   byId("retry-failed").addEventListener("click", () => act("/api/retry-failed"));
   byId("shutdown").addEventListener("click", async () => {
@@ -206,6 +212,10 @@ function wire() {
   byId("approval-yes").addEventListener("click", () => {
     dialog.close();
     act("/api/approve");
+  });
+  byId("approval-continuous").addEventListener("click", () => {
+    dialog.close();
+    act("/api/continuous");
   });
   byId("approval-no").addEventListener("click", () => {
     dialogDismissed = true;

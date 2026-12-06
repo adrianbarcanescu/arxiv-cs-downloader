@@ -51,6 +51,7 @@ def build_status(app, queue):
         "allowed": decision.allowed,
         "remaining_seconds": round(decision.remaining_seconds),
         "awaiting_approval": decision.awaiting_approval,
+        "continuous": decision.continuous or scheduler.is_continuous(),
         "tranche": {
             "active": tranche["active"],
             "used_seconds": round(tranche["used_seconds"]),
@@ -102,6 +103,7 @@ def _retry_failed(app, queue, body):
 ACTIONS = {
     "/api/approve": lambda app, queue, body: app.scheduler(queue).approve(),
     "/api/pause": lambda app, queue, body: app.scheduler(queue).pause(),
+    "/api/continuous": lambda app, queue, body: app.scheduler(queue).start_continuous(),
     "/api/limit": _set_limit,
     "/api/clear-block": _clear_block,
     "/api/retry-failed": _retry_failed,

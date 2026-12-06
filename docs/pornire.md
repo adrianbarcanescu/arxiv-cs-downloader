@@ -21,6 +21,7 @@ python -m arxivdl serve
 - Se deschide browserul la `http://127.0.0.1:8765/`.
 - Fără fereastră de consolă: `pythonw -m arxivdl serve`.
 - Ziua nu se descarcă nimic până nu apeși **▶ Pornește o tranșă de o oră**. La finalul orei primești o notificare Windows și un dialog: **Da, încă o oră** sau **Nu, rămâi în pauză**. Fără răspuns, rămâne în pauză.
+- **⏩ Rulează continuu până la oprire**: descarcă zi și noapte, fără aprobări orare, până apeși **⏸ Pauză**. Rămâne activ și după repornire.
 - Între 22:00 și 06:00 rulează continuu, fără aprobare.
 - Oprire: butonul **■ Oprește aplicația** sau `Ctrl+C` în consolă. La următoarea pornire continuă exact de unde a rămas.
 - Dacă aplicația rulează deja, o a doua comandă `serve` doar deschide interfața existentă.

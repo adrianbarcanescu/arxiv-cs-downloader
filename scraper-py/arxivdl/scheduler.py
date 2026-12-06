@@ -4,6 +4,7 @@ import subprocess
 from typing import NamedTuple
 
 TRANCHE_KEY = "tranche"
+CONTINUOUS_KEY = "continuous"
 IDLE_TRANCHE = {
     "active": False,
     "used_seconds": 0.0,
@@ -29,6 +30,7 @@ class Decision(NamedTuple):
     allowed: bool
     remaining_seconds: float
     awaiting_approval: bool
+    continuous: bool = False
 
 
 def in_night(moment, start, end):
@@ -42,6 +44,13 @@ def _night_end_after(now, start, end):
     if start > end and now.time() >= start:
         return end_today + datetime.timedelta(days=1)
     return end_today
+
+
+def _night_start_after(now, start):
+    start_today = datetime.datetime.combine(now.date(), start)
+    if start_today <= now:
+        start_today += datetime.timedelta(days=1)
+    return start_today
 
 
 def notification_command(title, message):
@@ -102,6 +111,11 @@ class Scheduler:
             remaining = end.astimezone() - now.astimezone()
             return Decision("night", True, remaining.total_seconds(), False)
 
+        if self.is_continuous():
+            start = _night_start_after(now, self.night_start)
+            remaining = start.astimezone() - now.astimezone()
+            return Decision("day", True, remaining.total_seconds(), False, True)
+
         def day(tranche):
             if tranche["active"]:
                 remaining = self.tranche_seconds - tranche["used_seconds"]
@@ -120,11 +134,17 @@ class Scheduler:
                 self._update(lambda tranche: ({**tranche, "notified": True}, None))
         return decision
 
+    def is_continuous(self):
+        return bool(self.queue.get_setting(CONTINUOUS_KEY, False))
+
+    def start_continuous(self):
+        self.queue.set_settings({CONTINUOUS_KEY: True, TRANCHE_KEY: dict(IDLE_TRANCHE)})
+
     def approve(self):
         self._update(lambda tranche: ({**IDLE_TRANCHE, "active": True}, None))
 
     def pause(self):
-        self._update(lambda tranche: (dict(IDLE_TRANCHE), None))
+        self.queue.set_settings({CONTINUOUS_KEY: False, TRANCHE_KEY: dict(IDLE_TRANCHE)})
 
     def account(self, seconds):
         def add(tranche):

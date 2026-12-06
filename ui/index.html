@@ -25,9 +25,11 @@
       </div>
       <div class="actions">
         <button type="button" id="approve">▶ Pornește o tranșă de o oră</button>
+        <button type="button" id="continuous" aria-describedby="continuous-help">⏩ Rulează continuu până la oprire</button>
         <button type="button" id="pause">⏸ Pauză</button>
         <button type="button" id="shutdown">■ Oprește aplicația</button>
       </div>
+      <p id="continuous-help" class="help">Modul continuu descarcă zi și noapte, fără aprobări orare, până apeși ⏸ Pauză. Se păstrează și după repornire. Ritmul rămâne cel impus de arXiv (minim 15 s per PDF).</p>
     </section>
 
     <section class="panel" id="blocked-box" aria-labelledby="blocked-title" hidden>
@@ -82,6 +84,7 @@
     <p id="approval-text">Descărcarea este în pauză. Continui încă o oră?</p>
     <div class="actions">
       <button type="button" id="approval-yes">▶ Da, încă o oră</button>
+      <button type="button" id="approval-continuous">⏩ Continuu, până la oprire</button>
       <button type="button" id="approval-no">⏸ Nu, rămâi în pauză</button>
     </div>
   </dialog>

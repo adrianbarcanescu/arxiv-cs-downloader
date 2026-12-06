@@ -126,6 +126,15 @@ def test_approve_and_pause(running):
     assert status["allowed"] is False
 
 
+def test_continuous_until_pause(running):
+    _, port, _ = running
+    status = json.loads(request(port, "POST", "/api/continuous", body={})[1])
+    assert status["allowed"] is True and status["continuous"] is True
+    assert status["awaiting_approval"] is False
+    status = json.loads(request(port, "POST", "/api/pause", body={})[1])
+    assert status["allowed"] is False and status["continuous"] is False
+
+
 def test_set_limit_updates_config_and_queue(running):
     app, port, config_path = running
     response, data = request(port, "POST", "/api/limit", body={"value": 2})

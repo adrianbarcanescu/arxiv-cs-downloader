@@ -17,7 +17,8 @@
 |---|---|---|
 | GET | `/api/status` | starea completă (mod, tranșă, blocare, estimare, subcategorii) |
 | POST | `/api/approve` | pornește o tranșă de zi (`tranche_minutes`) |
-| POST | `/api/pause` | încheie tranșa curentă |
+| POST | `/api/pause` | încheie tranșa curentă și oprește modul continuu |
+| POST | `/api/continuous` | mod continuu: descarcă zi și noapte, fără aprobări, până la `/api/pause` |
 | POST | `/api/limit` `{"value": n}` | salvează plafonul în `config.json` (atomic) și îl aplică imediat |
 | POST | `/api/retry-failed` | repune PDF-urile eșuate în coadă, în limita plafonului |
 | POST | `/api/clear-block` | ridică blocarea după HTTP 403 (manual) |

@@ -97,6 +97,7 @@ Condiție de actualitate: nicio sursă sau metodă anterioară anului 2000. Conc
    - Pornire automată la 22:00 prin Windows Task Scheduler (`schtasks`, opțiunea de trezire a calculatorului); fereastra, durata tranșei și ora de start sunt setabile în `config.json`.
    - Rezistență la întreruperi: starea se salvează în SQLite (tranzacție) după fiecare PDF și după fiecare pagină de metadate; la orice pornire, inclusiv după crash sau oprirea curentului, programul continuă exact de unde a rămas, fără duplicate și fără a relua de la capăt. Un singur proces activ (fișier de blocare), ca să nu ruleze două instanțe simultan.
    - Contorul de timp al tranșei și plafoanele per subcategorie se păstrează între sesiuni.
+   - Mod continuu (decizie Adrian, 2026-12-06): buton în UI care rulează zi și noapte, fără aprobări orare, până la apăsarea „Pauză”; starea se păstrează între sesiuni. Ritmul arXiv (15 s per PDF, 3 s per cerere API, oprire la 403) rămâne neschimbat. Instanța pornită de Task Scheduler se oprește tot la 06:00.
 
 ## Arhitectură
 
@@ -161,3 +162,4 @@ Reguli:
 - [x] server local și `ui`
 - [x] teste; probă pe `cs.GL` cu 20 de PDF-uri (vezi `docs/proba-cs-gl.md`)
 - [x] arhivă de distribuție: GitHub Release `v1.0.0`, instalare cu `install.cmd` (vezi `docs/distributie.md`)
+- [ ] repository pregătit pentru contribuitori externi: README în engleză (scop, capturi UI, instalare Windows, respectarea regulilor arXiv), CONTRIBUTING.md, șabloane de issue și PR în `.github/`, GitHub Actions care rulează testele la fiecare PR, issue-uri reale etichetate `good first issue`, descriere și topics pe repository. Când apar PR-uri externe pe `main`, secvența Git devine `git pull --rebase && git add . && git commit -m "..." && git push` (altfel push-ul e respins).

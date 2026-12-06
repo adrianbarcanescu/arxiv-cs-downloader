@@ -172,3 +172,50 @@ def test_approve_is_not_lost_to_concurrent_account(tmp_path):
     assert worker_side.tranche()["used_seconds"] == 5
     db.close()
     other.close()
+
+
+def test_continuous_runs_all_day_without_approval(scheduler):
+    sched, notes, _ = scheduler
+    sched.start_continuous()
+    for hour in (7, 12, 21):
+        decision = sched.decide(at(hour))
+        assert decision.mode == "day" and decision.allowed and decision.continuous
+        assert not decision.awaiting_approval
+    sched.account(5 * 3600)
+    assert sched.decide(at(21, 30)).allowed
+    assert notes.messages == []
+
+
+def test_continuous_sleeps_are_capped_at_night_start(scheduler):
+    sched, _, _ = scheduler
+    sched.start_continuous()
+    assert sched.decide(at(21, 0)).remaining_seconds == 3600
+
+
+def test_continuous_survives_night_and_restart(scheduler):
+    sched, notes, db = scheduler
+    sched.start_continuous()
+    assert sched.decide(at(23)).mode == "night"
+    again = Scheduler(db, *NIGHT, tranche_minutes=60, notify=notes)
+    assert again.decide(at(9, day=8)).allowed
+    assert again.is_continuous()
+
+
+def test_continuous_clears_pending_approval(scheduler):
+    sched, _, _ = scheduler
+    sched.approve()
+    sched.account(3600)
+    assert sched.decide(at(11)).awaiting_approval
+    sched.start_continuous()
+    decision = sched.decide(at(11, 1))
+    assert decision.allowed and not decision.awaiting_approval
+
+
+def test_pause_stops_continuous(scheduler):
+    sched, _, _ = scheduler
+    sched.start_continuous()
+    sched.pause()
+    assert not sched.is_continuous()
+    decision = sched.decide(at(10))
+    assert not decision.allowed and not decision.continuous
+    assert sched.decide(at(23)).allowed

@@ -165,3 +165,20 @@ def test_task_xml_has_wake_and_schedule(tmp_path):
     write_task_xml(path, text)
     assert path.read_bytes()[:2] == b"\xff\xfe"
     assert path.read_text(encoding="utf-16") == text
+
+
+def test_continuous_day_keeps_downloading(parts):
+    _, scheduler = parts
+    scheduler.start_continuous()
+    runner, _ = make_runner(scheduler, [("download", "a"), ("download", "b")],
+                            datetime.datetime(2026, 12, 7, 10, 0))
+    assert runner.run_once()[0] == "download"
+    assert runner.run_once()[0] == "download"
+
+
+def test_task_instance_still_exits_at_night_end_in_continuous(parts):
+    _, scheduler = parts
+    scheduler.start_continuous()
+    runner, _ = make_runner(scheduler, [], datetime.datetime(2026, 12, 7, 10, 0),
+                            exit_at_night_end=True)
+    assert runner.run_once()[0] == "exit"
