@@ -2,6 +2,7 @@
 
 const POLL_MS = 5000;
 const byId = (id) => document.getElementById(id);
+const TOKEN = document.querySelector('meta[name="arxivdl-token"]').content;
 let dialogDismissed = false;
 let limitDirty = false;
 
@@ -25,7 +26,7 @@ async function request(path, body) {
     ? { method: "GET" }
     : {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Arxivdl": "1" },
+        headers: { "Content-Type": "application/json", "X-Arxivdl": TOKEN },
         body: JSON.stringify(body),
       };
   const response = await fetch(path, options);

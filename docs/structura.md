@@ -23,7 +23,7 @@ Documentație per modul: [core-c](core-c.md), [scraper-py](scraper-py.md), [prog
 | `min_submitted_date` | `YYYY-MM-DD` | cel puțin `2000-01-01` |
 | `request_interval_seconds` | număr | cel puțin 3 |
 | `pdf_interval_seconds` | număr | cel puțin 15 (`Crawl-delay` din `arxiv.org/robots.txt`) |
-| `per_category_limit` | întreg ≥ 1 | plafon obligatoriu per subcategorie (implicit 500; se schimbă și din UI) |
+| `per_category_limit` | întreg 1–1 000 000 | plafon obligatoriu per subcategorie (implicit 500; se schimbă și din UI) |
 | `night_start`, `night_end` | `HH:MM` | fereastra de noapte, ora locală (implicit 22:00–06:00) |
 | `tranche_minutes` | întreg 1–480 | durata unei tranșe de zi (implicit 60) |
 | `categories` | listă de coduri | goală = toate cele 40 de subcategorii `cs.*` |

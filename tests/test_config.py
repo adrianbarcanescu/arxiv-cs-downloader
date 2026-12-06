@@ -94,6 +94,7 @@ def test_invalid_json_raises(tmp_path):
         ("categories", "cs.AI"),
         ("per_category_limit", 0),
         ("per_category_limit", None),
+        ("per_category_limit", 1_000_001),
         ("pdf_interval_seconds", 14),
         ("pdf_interval_seconds", float("inf")),
         ("night_start", "25:00"),

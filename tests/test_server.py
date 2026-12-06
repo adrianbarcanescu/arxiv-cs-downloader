@@ -12,6 +12,7 @@ from test_app import write_config
 from test_queue_db import STATE, make_entry
 
 DAY = datetime.datetime(2026, 12, 7, 10, 0)
+TOKENS = {}
 
 
 @pytest.fixture
@@ -29,6 +30,7 @@ def running(tmp_path, built):
     server = make_server(app, port=0)
     thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
     thread.start()
+    TOKENS[server.server_address[1]] = server.token
     yield app, server.server_address[1], config_path
     server.shutdown()
     server.server_close()
@@ -41,7 +43,7 @@ def request(port, method, path, body=None, headers=None, host=None):
         all_headers.update(
             {
                 "Content-Type": "application/json",
-                "X-Arxivdl": "1",
+                "X-Arxivdl": TOKENS[port],
                 "Origin": f"http://127.0.0.1:{port}",
             }
         )
@@ -60,6 +62,8 @@ def test_index_page(running):
     assert response.status == 200
     assert response.getheader("Content-Type").startswith("text/html")
     assert b"arxiv-cs-downloader" in data
+    assert TOKENS[port].encode() in data
+    assert b"__ARXIVDL_TOKEN__" not in data
     assert response.getheader("X-Content-Type-Options") == "nosniff"
     assert "default-src 'self'" in response.getheader("Content-Security-Policy")
 
@@ -165,8 +169,26 @@ def test_invalid_json_is_400(running):
         headers={
             "Host": f"127.0.0.1:{port}",
             "Content-Type": "application/json",
-            "X-Arxivdl": "1",
+            "X-Arxivdl": TOKENS[port],
         },
     )
     assert connection.getresponse().status == 400
     connection.close()
+
+
+def test_post_with_old_static_header_rejected(running):
+    _, port, _ = running
+    response, _ = request(port, "POST", "/api/approve", body={}, headers={"X-Arxivdl": "1"})
+    assert response.status == 403
+
+
+def test_stalled_client_times_out(running):
+    import socket
+
+    from arxivdl.server import Handler
+
+    assert Handler.timeout == 10
+    _, port, _ = running
+    with socket.create_connection(("127.0.0.1", port), timeout=15) as stalled:
+        stalled.sendall(b"GET /api/status HTTP/1.1\r\n")
+        assert request(port, "GET", "/api/status")[0].status == 200

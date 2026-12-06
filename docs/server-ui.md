@@ -6,7 +6,8 @@
 
 - Ascultă doar pe `127.0.0.1` (impus și de validarea config-ului).
 - `Host` trebuie să fie `127.0.0.1:<port>` sau `localhost:<port>` (protecție la DNS rebinding).
-- Orice POST cere `Content-Type: application/json`, header-ul `X-Arxivdl: 1` și, dacă există, `Origin` local (protecție CSRF: un site străin nu poate trimite header-ul fără preflight CORS, pe care serverul nu îl acceptă).
+- Orice POST cere `Content-Type: application/json`, header-ul `X-Arxivdl` cu tokenul de sesiune și, dacă există, `Origin` local. Tokenul (`secrets.token_urlsafe(32)`) se generează la fiecare pornire și se injectează în pagina servită. Un site străin nu îl poate citi și nici nu poate trimite header-ul fără un preflight CORS, pe care serverul nu îl acceptă. Alți utilizatori locali nu au tokenul.
+- Socket-urile clientului au timeout de 10 s, deci o conexiune blocată nu ține un fir ocupat la nesfârșit.
 - Fișiere statice doar dintr-o listă fixă (`/`, `/ui/app.js`, `/ui/style.css`); orice altă cale → 404.
 - Antete: `Content-Security-Policy` fără scripturi sau stiluri inline, `X-Frame-Options: DENY`, `nosniff`, `no-store`; corpul cererii ≤ 4 KB.
 

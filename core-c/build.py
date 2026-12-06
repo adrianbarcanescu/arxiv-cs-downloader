@@ -22,22 +22,26 @@ def _compile(arguments):
         raise BuildError(result.stderr)
 
 
+def _stale(target, sources):
+    if not target.exists():
+        return True
+    built_at = target.stat().st_mtime
+    return any(path.stat().st_mtime > built_at for path in sources)
+
+
 def build():
     BUILD_DIR.mkdir(exist_ok=True)
     dll = BUILD_DIR / "pdfcheck.dll"
     test = BUILD_DIR / "test_pdfcheck.exe"
     source = SOURCE_DIR / "pdfcheck.c"
-    _compile([*FLAGS, "-shared", "-o", str(dll), str(source)])
-    _compile(
-        [
-            *FLAGS,
-            f"-I{SOURCE_DIR}",
-            "-o",
-            str(test),
-            str(ROOT / "tests" / "c" / "test_pdfcheck.c"),
-            str(source),
-        ]
-    )
+    header = SOURCE_DIR / "pdfcheck.h"
+    test_source = ROOT / "tests" / "c" / "test_pdfcheck.c"
+    if _stale(dll, [source, header]):
+        _compile([*FLAGS, "-shared", "-o", str(dll), str(source)])
+    if _stale(test, [source, header, test_source]):
+        _compile(
+            [*FLAGS, f"-I{SOURCE_DIR}", "-o", str(test), str(test_source), str(source)]
+        )
     return {"dll": dll, "test": test}
 
 

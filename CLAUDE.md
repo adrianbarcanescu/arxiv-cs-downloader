@@ -157,6 +157,6 @@ Reguli:
 - [x] `scraper-py`: client arXiv (API; OAI-PMH nu, lipsește din surse)
 - [x] `core-c`: pdfcheck
 - [x] queue, downloader, organizer
-- [ ] programator: fereastra de noapte 22:00–06:00, tranșe orare ziua cu aprobare, Task Scheduler, blocare instanță unică
-- [ ] server local și `ui`
+- [x] programator: fereastra de noapte 22:00–06:00, tranșe orare ziua cu aprobare, Task Scheduler, blocare instanță unică
+- [x] server local și `ui`
 - [ ] teste; probă pe `cs.GL` cu 20 de PDF-uri

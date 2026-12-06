@@ -10,6 +10,7 @@ from arxivdl.categories import CATEGORIES
 MIN_REQUEST_INTERVAL_SECONDS = 3
 MIN_PDF_INTERVAL_SECONDS = 15
 MAX_TRANCHE_MINUTES = 480
+MAX_CATEGORY_LIMIT = 1_000_000
 EARLIEST_DATE = datetime.date(2000, 1, 1)
 LOCAL_HOST = "127.0.0.1"
 
@@ -80,8 +81,8 @@ def _interval(key, value, minimum):
 
 
 def _limit(value):
-    if not _is_int(value) or value < 1:
-        raise ConfigError("per_category_limit: intreg pozitiv obligatoriu")
+    if not _is_int(value) or not 1 <= value <= MAX_CATEGORY_LIMIT:
+        raise ConfigError(f"per_category_limit: intreg intre 1 si {MAX_CATEGORY_LIMIT}")
     return value
 
 

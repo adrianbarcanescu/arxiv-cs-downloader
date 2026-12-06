@@ -1,5 +1,6 @@
 import json
 import logging
+import secrets
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +27,8 @@ SECURITY_HEADERS = {
     ),
 }
 MAX_BODY_BYTES = 4096
+SOCKET_TIMEOUT_SECONDS = 10
+TOKEN_PLACEHOLDER = b"__ARXIVDL_TOKEN__"
 
 log = logging.getLogger("arxivdl")
 
@@ -108,6 +111,7 @@ ACTIONS = {
 class Handler(BaseHTTPRequestHandler):
     server_version = "arxivdl"
     sys_version = ""
+    timeout = SOCKET_TIMEOUT_SECONDS
 
     @property
     def app(self):
@@ -137,8 +141,9 @@ class Handler(BaseHTTPRequestHandler):
             raise RequestError(403, "host nepermis")
 
     def _check_post(self):
-        if self.headers.get("X-Arxivdl") != "1":
-            raise RequestError(403, "header X-Arxivdl lipsa")
+        token = self.headers.get("X-Arxivdl", "")
+        if not secrets.compare_digest(token.encode("utf-8"), self.server.token.encode("ascii")):
+            raise RequestError(403, "token de sesiune invalid")
         if not self.headers.get("Content-Type", "").startswith("application/json"):
             raise RequestError(403, "Content-Type trebuie sa fie application/json")
         origin = self.headers.get("Origin")
@@ -177,7 +182,10 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self):
         if self.path in STATIC:
             name, content_type = STATIC[self.path]
-            self._send(200, (UI_DIR / name).read_bytes(), content_type)
+            body = (UI_DIR / name).read_bytes()
+            if name == "index.html":
+                body = body.replace(TOKEN_PLACEHOLDER, self.server.token.encode("ascii"))
+            self._send(200, body, content_type)
             return
         if self.path == "/api/status":
             queue = self.app.open_queue()
@@ -218,6 +226,7 @@ class AppServer(ThreadingHTTPServer):
     def __init__(self, app, port):
         super().__init__((LOCAL_HOST, port), Handler)
         self.app = app
+        self.token = secrets.token_urlsafe(32)
 
     def stop_all(self):
         self.app.stop()

@@ -8,7 +8,7 @@ DLL C11 compilat cu MinGW-w64 gcc și apelat din Python prin ctypes (`scraper-py
 python core-c/build.py
 ```
 
-Produce `build/pdfcheck.dll` și `build/test_pdfcheck.exe` (excluse din Git). Flaguri: `-std=c11 -O2 -Wall -Wextra -Werror -static-libgcc`.
+Produce `build/pdfcheck.dll` și `build/test_pdfcheck.exe` (excluse din Git). Recompilează doar dacă sursele sunt mai noi decât binarele; aplicația compilează automat DLL-ul la pornire dacă lipsește. Flaguri: `-std=c11 -O2 -Wall -Wextra -Werror -static-libgcc`.
 
 ## Funcții exportate
 
