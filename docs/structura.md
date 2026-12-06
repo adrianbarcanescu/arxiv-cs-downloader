@@ -10,7 +10,7 @@ data/          baza SQLite (local, exclus din Git)
 config.json    configurație locală (exclus din Git)
 ```
 
-Documentație per modul: [core-c](core-c.md), [scraper-py](scraper-py.md).
+Documentație per modul: [core-c](core-c.md), [scraper-py](scraper-py.md), [programator](programator.md).
 
 ## Configurație
 
