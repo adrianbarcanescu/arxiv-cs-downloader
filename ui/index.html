@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>arxiv-cs-downloader</title>
+  <link rel="stylesheet" href="/ui/style.css">
+  <script src="/ui/app.js" defer></script>
+</head>
+<body>
+  <header class="panel">
+    <h1>arxiv-cs-downloader</h1>
+    <p id="state" class="state" aria-live="polite">Se încarcă starea…</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="control-title">
+      <h2 id="control-title">Program</h2>
+      <p id="window-text"></p>
+      <div id="tranche-box">
+        <label for="tranche-progress" id="tranche-label">Tranșa de zi</label>
+        <progress id="tranche-progress" max="1" value="0"></progress>
+        <p id="tranche-text"></p>
+      </div>
+      <div class="actions">
+        <button type="button" id="approve">▶ Pornește o tranșă de o oră</button>
+        <button type="button" id="pause">⏸ Pauză</button>
+        <button type="button" id="shutdown">■ Oprește aplicația</button>
+      </div>
+    </section>
+
+    <section class="panel" id="blocked-box" aria-labelledby="blocked-title" hidden>
+      <h2 id="blocked-title">✖ Descărcare oprită: arXiv a răspuns HTTP 403</h2>
+      <p id="blocked-text"></p>
+      <p>Nu reporni imediat. Așteaptă sau contactează administratorii arXiv, apoi ridică blocarea.</p>
+      <button type="button" id="clear-block">Ridică blocarea</button>
+    </section>
+
+    <section class="panel" aria-labelledby="estimate-title">
+      <h2 id="estimate-title">Estimare</h2>
+      <dl class="estimate">
+        <dt>PDF-uri rămase</dt><dd id="estimate-pdfs">–</dd>
+        <dt>Timp (la ritmul impus)</dt><dd id="estimate-time">–</dd>
+        <dt>Spațiu necesar</dt><dd id="estimate-space">–</dd>
+      </dl>
+      <form id="limit-form" class="limit">
+        <label for="limit-input">Plafon PDF-uri per subcategorie</label>
+        <input id="limit-input" name="limit" type="number" min="1" step="1" required
+               aria-describedby="limit-help limit-error">
+        <button type="submit">Salvează plafonul</button>
+        <p id="limit-help" class="help">Obligatoriu, minim 1. Se descarcă de la cele mai noi la cele mai vechi.</p>
+        <p id="limit-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="categories-title">
+      <h2 id="categories-title">Subcategorii</h2>
+      <p id="last-activity" class="help"></p>
+      <button type="button" id="retry-failed">↻ Reîncearcă PDF-urile eșuate</button>
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Progres per subcategorie</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cod</th>
+              <th scope="col">Subcategorie</th>
+              <th scope="col">Descărcate</th>
+              <th scope="col">În coadă</th>
+              <th scope="col">Eșuate</th>
+              <th scope="col">Metadate</th>
+            </tr>
+          </thead>
+          <tbody id="categories"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="approval" aria-labelledby="approval-title" aria-describedby="approval-text">
+    <h2 id="approval-title">Tranșa s-a încheiat</h2>
+    <p id="approval-text">Descărcarea este în pauză. Continui încă o oră?</p>
+    <div class="actions">
+      <button type="button" id="approval-yes">▶ Da, încă o oră</button>
+      <button type="button" id="approval-no">⏸ Nu, rămâi în pauză</button>
+    </div>
+  </dialog>
+</body>
+</html>

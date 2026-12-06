@@ -126,11 +126,11 @@ def test_exit_at_night_end(parts):
     assert runner.run_once() == ("exit", 0)
 
 
-def test_exit_flag_ignored_when_started_by_day(parts):
+def test_late_task_start_in_day_exits(parts):
     _, scheduler = parts
     runner, _ = make_runner(scheduler, [], datetime.datetime(2026, 12, 7, 10, 0),
                             exit_at_night_end=True)
-    assert runner.run_once()[0] == "paused"
+    assert runner.run_once()[0] == "exit"
 
 
 def test_night_hours():

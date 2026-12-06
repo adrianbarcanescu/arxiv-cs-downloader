@@ -287,6 +287,20 @@ class QueueDB:
         ).fetchone()
         return default if row is None else json.loads(row["value"])
 
+    def update_setting(self, key, change, default=None):
+        with self.transaction():
+            row = self.connection.execute(
+                "SELECT value FROM settings WHERE key = ?", (key,)
+            ).fetchone()
+            current = default if row is None else json.loads(row["value"])
+            value, result = change(current)
+            self.connection.execute(
+                "INSERT INTO settings (key, value) VALUES (?, ?)"
+                " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                (key, json.dumps(value)),
+            )
+            return result
+
     def set_setting(self, key, value):
         with self.transaction():
             self.connection.execute(

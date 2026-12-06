@@ -36,6 +36,7 @@ class Notes:
 
     def __call__(self, title, message):
         self.messages.append((title, message))
+        return True
 
 
 @pytest.fixture
@@ -139,3 +140,35 @@ def test_lock_released_when_process_dies(tmp_path):
     lock = InstanceLock(path)
     lock.acquire()
     lock.release()
+
+
+def test_failed_notification_is_retried(tmp_path):
+    db = QueueDB(tmp_path / "q.sqlite")
+    calls = []
+
+    def flaky(title, message):
+        calls.append(title)
+        return len(calls) > 1
+
+    sched = Scheduler(db, *NIGHT, tranche_minutes=1, notify=flaky)
+    sched.approve()
+    sched.account(60)
+    sched.decide(at(10))
+    sched.decide(at(10, 1))
+    sched.decide(at(10, 2))
+    assert len(calls) == 2
+    db.close()
+
+
+def test_approve_is_not_lost_to_concurrent_account(tmp_path):
+    db = QueueDB(tmp_path / "q.sqlite")
+    other = QueueDB(tmp_path / "q.sqlite")
+    worker_side = Scheduler(db, *NIGHT, tranche_minutes=60, notify=Notes())
+    ui_side = Scheduler(other, *NIGHT, tranche_minutes=60, notify=Notes())
+    worker_side.approve()
+    worker_side.account(3590)
+    ui_side.approve()
+    worker_side.account(5)
+    assert worker_side.tranche()["used_seconds"] == 5
+    db.close()
+    other.close()

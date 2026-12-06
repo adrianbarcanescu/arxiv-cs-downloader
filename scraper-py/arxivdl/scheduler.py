@@ -85,48 +85,51 @@ class Scheduler:
         self.tranche_seconds = tranche_minutes * 60
         self.notify = notify
 
-    def _load(self):
-        return {**IDLE_TRANCHE, **self.queue.get_setting(TRANCHE_KEY, {})}
+    def _update(self, change):
+        def apply(stored):
+            tranche = {**IDLE_TRANCHE, **(stored or {})}
+            return change(tranche)
 
-    def _save(self, tranche):
-        self.queue.set_setting(TRANCHE_KEY, tranche)
+        return self.queue.update_setting(TRANCHE_KEY, apply, {})
 
     def tranche(self):
-        return self._load()
+        return {**IDLE_TRANCHE, **self.queue.get_setting(TRANCHE_KEY, {})}
 
     def decide(self, now):
-        tranche = self._load()
         if in_night(now.time(), self.night_start, self.night_end):
-            if tranche["active"] or tranche["awaiting_approval"]:
-                self._save(dict(IDLE_TRANCHE))
-            remaining = (_night_end_after(now, self.night_start, self.night_end) - now)
+            self._update(lambda tranche: (dict(IDLE_TRANCHE), None))
+            end = _night_end_after(now, self.night_start, self.night_end)
+            remaining = end.astimezone() - now.astimezone()
             return Decision("night", True, remaining.total_seconds(), False)
 
-        if tranche["active"]:
-            remaining = self.tranche_seconds - tranche["used_seconds"]
-            if remaining > 0:
-                return Decision("day", True, remaining, False)
-            tranche.update(active=False, awaiting_approval=True)
-            self._save(tranche)
+        def day(tranche):
+            if tranche["active"]:
+                remaining = self.tranche_seconds - tranche["used_seconds"]
+                if remaining > 0:
+                    return tranche, Decision("day", True, remaining, False)
+                tranche.update(active=False, awaiting_approval=True)
+            return tranche, Decision("day", False, 0.0, tranche["awaiting_approval"])
 
-        if tranche["awaiting_approval"] and not tranche["notified"]:
-            self.notify(
+        decision = self._update(day)
+        if decision.awaiting_approval and not self.tranche()["notified"]:
+            sent = self.notify(
                 "arxiv-cs-downloader",
                 "Tranșa de descărcare s-a încheiat. Aprobă încă o oră în aplicație.",
             )
-            tranche["notified"] = True
-            self._save(tranche)
-        return Decision("day", False, 0.0, tranche["awaiting_approval"])
+            if sent:
+                self._update(lambda tranche: ({**tranche, "notified": True}, None))
+        return decision
 
     def approve(self):
-        self._save({**IDLE_TRANCHE, "active": True})
+        self._update(lambda tranche: ({**IDLE_TRANCHE, "active": True}, None))
 
     def pause(self):
-        self._save(dict(IDLE_TRANCHE))
+        self._update(lambda tranche: (dict(IDLE_TRANCHE), None))
 
     def account(self, seconds):
-        tranche = self._load()
-        if not tranche["active"]:
-            return
-        tranche["used_seconds"] = tranche["used_seconds"] + max(0.0, seconds)
-        self._save(tranche)
+        def add(tranche):
+            if tranche["active"]:
+                tranche["used_seconds"] = tranche["used_seconds"] + max(0.0, seconds)
+            return tranche, None
+
+        self._update(add)

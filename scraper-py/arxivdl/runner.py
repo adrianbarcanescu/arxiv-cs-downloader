@@ -63,9 +63,9 @@ class Runner:
             self.started_in_night = decision.mode == "night"
         self._accounting = decision.mode == "day" and decision.allowed
 
+        if self.exit_at_night_end and decision.mode == "day":
+            return ("exit", 0)
         if not decision.allowed:
-            if self.exit_at_night_end and self.started_in_night and decision.mode == "day":
-                return ("exit", 0)
             return ("paused", POLL_SECONDS)
 
         try:
@@ -81,7 +81,6 @@ class Runner:
         return (action, self._cap(delay))
 
     def run(self):
-        self.worker.prepare()
         while not self.stop_event.is_set():
             try:
                 action, delay = self.run_once()

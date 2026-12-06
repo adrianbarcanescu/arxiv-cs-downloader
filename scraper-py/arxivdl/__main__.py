@@ -49,6 +49,9 @@ def command_run(args):
         pass
     finally:
         app.stop()
+    if app.error:
+        print(f"worker oprit: {app.error}", file=sys.stderr)
+        return 1
     return 0
 
 

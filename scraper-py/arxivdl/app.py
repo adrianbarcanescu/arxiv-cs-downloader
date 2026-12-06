@@ -58,6 +58,7 @@ class App:
         self.notify = notify
         self.lock = InstanceLock(Path(self.config.db_path).parent / "arxivdl.lock")
         self.runner = None
+        self.error = None
         self.thread = None
         self.finished = threading.Event()
 
@@ -122,8 +123,10 @@ class App:
         try:
             self.runner = self.build_runner(queue)
             ready.set()
+            self.runner.worker.prepare()
             self.runner.run()
-        except Exception:
+        except Exception as exc:
+            self.error = str(exc)
             log.exception("worker oprit de o eroare")
         finally:
             ready.set()
@@ -142,4 +145,7 @@ class App:
             self.runner.stop()
         if self.thread is not None:
             self.thread.join(timeout)
+            if self.thread.is_alive():
+                log.warning("worker inca activ; blocarea ramane pana la iesirea procesului")
+                return
         self.lock.release()
