@@ -1,5 +1,6 @@
 import datetime
 import json
+import math
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -62,7 +63,7 @@ def _date(value):
 def _interval(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ConfigError("request_interval_seconds: numar necesar")
-    if value < MIN_REQUEST_INTERVAL_SECONDS:
+    if not math.isfinite(value) or value < MIN_REQUEST_INTERVAL_SECONDS:
         raise ConfigError("request_interval_seconds: minim 3")
     return value
 
@@ -103,7 +104,7 @@ def load_config(path):
             data = json.load(handle)
     except OSError as exc:
         raise ConfigError(f"nu pot citi {path}: {exc}") from exc
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ConfigError(f"JSON invalid in {path}: {exc}") from exc
 
     if not isinstance(data, dict):

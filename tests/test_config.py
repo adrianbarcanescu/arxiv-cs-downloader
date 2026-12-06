@@ -76,6 +76,7 @@ def test_invalid_json_raises(tmp_path):
     [
         ("request_interval_seconds", 2),
         ("request_interval_seconds", "3"),
+        ("request_interval_seconds", float("nan")),
         ("server_host", "0.0.0.0"),
         ("server_port", 0),
         ("min_submitted_date", "1999-12-31"),

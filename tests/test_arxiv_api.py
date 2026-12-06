@@ -214,3 +214,58 @@ def test_harvest_skips_entries_before_2000():
         harvest(client, "cs.GL", datetime.date(2000, 1, 1), datetime.date(2000, 1, 31))
     )
     assert items == []
+
+
+def test_urllib_opener_maps_http_403(monkeypatch):
+    import urllib.error
+
+    from arxivdl import arxiv_api
+
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", None, None)
+
+    monkeypatch.setattr(arxiv_api.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(ArxivForbidden):
+        arxiv_api.urllib_opener("https://export.arxiv.org/api/query")
+    assert len(calls) == 1
+
+
+def test_urllib_opener_wraps_timeout(monkeypatch):
+    from arxivdl import arxiv_api
+
+    def fake_urlopen(request, timeout):
+        raise TimeoutError("read timed out")
+
+    monkeypatch.setattr(arxiv_api.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(ArxivApiError):
+        arxiv_api.urllib_opener("https://export.arxiv.org/api/query")
+
+
+def test_harvest_empty_page_before_total_raises():
+    first = feed(3, 0, [entry("0101001", 1)])
+    empty = feed(3, 1, [])
+    client, _ = make_client([first, empty])
+    with pytest.raises(ArxivApiError, match="pagina goala"):
+        list(
+            harvest(
+                client,
+                "cs.GL",
+                datetime.date(2001, 1, 1),
+                datetime.date(2001, 12, 31),
+                page_size=1,
+            )
+        )
+
+
+def test_parse_feed_missing_primary_term_raises():
+    bad = feed(1, 0, [entry("0101001", 1).replace('term="cs.GL" scheme', 'scheme', 1)])
+    with pytest.raises(ArxivApiError):
+        parse_feed(bad)
+
+
+def test_rate_limiter_rejects_nan():
+    with pytest.raises(ValueError):
+        RateLimiter(float("nan"))

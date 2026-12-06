@@ -147,7 +147,7 @@ Reguli:
 - [x] SSH configurat, repository clonat în `Proiect`
 - [x] Pas 0: setări Claude Code, verificare unelte, primul commit
 - [x] Structura de foldere și `config.json`
-- [ ] `scraper-py`: client arXiv (API / OAI-PMH)
+- [x] `scraper-py`: client arXiv (API; OAI-PMH nu, lipsește din surse)
 - [ ] `core-c`: pdfcheck
 - [ ] queue, downloader, organizer
 - [ ] server local și `ui`

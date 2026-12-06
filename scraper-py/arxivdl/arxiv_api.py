@@ -1,4 +1,5 @@
 import datetime
+import http.client
 import re
 import time
 import urllib.error
@@ -80,7 +81,17 @@ def _text(element, path):
 
 
 def _date(value):
-    return datetime.date.fromisoformat(value[:10])
+    try:
+        return datetime.date.fromisoformat(value[:10])
+    except ValueError as exc:
+        raise ArxivApiError(f"data invalida: {value}") from exc
+
+
+def _int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ArxivApiError(f"numar invalid: {value}") from exc
 
 
 def _split_version(url):
@@ -102,7 +113,7 @@ def _parse_entry(node):
         raise ArxivApiError("intrare fara link pdf sau abs")
     arxiv_id, version = _split_version(alternate)
     primary = node.find("arxiv:primary_category", NS)
-    if primary is None:
+    if primary is None or not primary.get("term"):
         raise ArxivApiError(f"{arxiv_id}: primary_category lipsa")
     return Entry(
         arxiv_id=arxiv_id,
@@ -127,15 +138,15 @@ def parse_feed(data):
             raise ArxivApiError(_text(node, "atom:summary"))
     start_node = root.find("opensearch:startIndex", NS)
     return FeedPage(
-        total_results=int(_text(root, "opensearch:totalResults")),
-        start_index=int(start_node.text) if start_node is not None else 0,
+        total_results=_int(_text(root, "opensearch:totalResults")),
+        start_index=_int(start_node.text) if start_node is not None else 0,
         entries=[_parse_entry(node) for node in nodes],
     )
 
 
 class RateLimiter:
     def __init__(self, interval, clock=time.monotonic, sleep=time.sleep):
-        if interval < MIN_INTERVAL_SECONDS:
+        if not interval >= MIN_INTERVAL_SECONDS:
             raise ValueError(f"interval minim {MIN_INTERVAL_SECONDS} secunde")
         self.interval = interval
         self.clock = clock
@@ -161,6 +172,8 @@ def urllib_opener(url):
         raise ArxivApiError(f"HTTP {exc.code} pentru {url}") from exc
     except urllib.error.URLError as exc:
         raise ArxivApiError(f"retea: {exc.reason}") from exc
+    except (OSError, http.client.HTTPException) as exc:
+        raise ArxivApiError(f"retea: {exc}") from exc
 
 
 class ArxivClient:
@@ -207,6 +220,11 @@ def harvest(
             if item.published >= EARLIEST_DATE:
                 yield item
         offset += len(page.entries)
-        if not page.entries or offset >= page.total_results:
+        if offset >= page.total_results:
             return
+        if not page.entries:
+            raise ArxivApiError(
+                f"{category} {start_date}..{end_date}: pagina goala la {offset}"
+                f" din {page.total_results}"
+            )
         page = client.query(search_query, offset, min(page_size, cap - offset))
