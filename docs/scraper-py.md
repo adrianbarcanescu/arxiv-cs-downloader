@@ -42,3 +42,10 @@ Reguli:
 - Mărirea plafonului (`apply_cap`) promovează cele mai noi articole `skipped` și redeschide recoltarea.
 - `next_pending` alege categoria cu cele mai puține PDF-uri `done`, apoi cel mai nou articol.
 - `estimate`: PDF-uri rămase × `pdf_interval_seconds` și × dimensiunea medie descărcată (2 MB până la primele date reale).
+
+## organizer: foldere, nume, index
+
+- Folder: `CS\<nume exact al subcategoriei>` (din `categories.py`), creat automat.
+- Nume: `<id>v<n> - <titlu>.pdf`; `/` din identificatorii vechi devine `_`; caracterele interzise în Windows (`<>:"/\|?*`, control) se elimină; titlul se scurtează ca și calea `.pdf.part` să aibă cel mult 259 de caractere.
+- `index.csv` (UTF-8 cu BOM, se deschide corect în Excel) în fiecare subcategorie: toate articolele care o au în `categories`, inclusiv cross-list-urile; coloana `file` arată calea relativă la `CS` pentru PDF-urile descărcate. Se scrie în `.tmp` și se înlocuiește atomic.
+- `cleanup_parts`: șterge fișierele `.part` rămase după o întrerupere (rulat la pornire).
