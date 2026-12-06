@@ -7,6 +7,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$env:PYTHONUTF8 = '1'
+try {
+    [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+} catch {
+}
 $MinMajor = 3
 $MinMinor = 10
 $WingetPythonId = 'Python.Python.3.14'
