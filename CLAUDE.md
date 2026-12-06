@@ -159,4 +159,4 @@ Reguli:
 - [x] queue, downloader, organizer
 - [x] programator: fereastra de noapte 22:00–06:00, tranșe orare ziua cu aprobare, Task Scheduler, blocare instanță unică
 - [x] server local și `ui`
-- [ ] teste; probă pe `cs.GL` cu 20 de PDF-uri
+- [x] teste; probă pe `cs.GL` cu 20 de PDF-uri (vezi `docs/proba-cs-gl.md`)
