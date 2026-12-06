@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# arxiv-cs-downloader
+config.json
+*.db
+*.sqlite
+*.sqlite3
+*.pdf
+*.part
+*.dll
+*.o
+*.exe
+_referinte/
+.claude/settings.local.json
