@@ -1,28 +1,11 @@
 import hashlib
 import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "core-c"))
-
-import build  # noqa: E402
-
-from arxivdl.pdfcheck import PdfCheck, PdfCheckError  # noqa: E402
+from arxivdl.pdfcheck import PdfCheckError
 
 VALID = b"%PDF-1.7\n" + b"x" * 200000 + b"\n%%EOF\n"
-
-
-@pytest.fixture(scope="session")
-def built():
-    return build.build()
-
-
-@pytest.fixture(scope="session")
-def checker(built):
-    return PdfCheck(built["dll"])
 
 
 def test_c_unit_tests_pass(built, tmp_path):

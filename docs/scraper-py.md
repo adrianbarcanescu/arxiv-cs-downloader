@@ -49,3 +49,23 @@ Reguli:
 - Nume: `<id>v<n> - <titlu>.pdf`; `/` din identificatorii vechi devine `_`; caracterele interzise în Windows (`<>:"/\|?*`, control) se elimină; titlul se scurtează ca și calea `.pdf.part` să aibă cel mult 259 de caractere.
 - `index.csv` (UTF-8 cu BOM, se deschide corect în Excel) în fiecare subcategorie: toate articolele care o au în `categories`, inclusiv cross-list-urile; coloana `file` arată calea relativă la `CS` pentru PDF-urile descărcate. Se scrie în `.tmp` și se înlocuiește atomic.
 - `cleanup_parts`: șterge fișierele `.part` rămase după o întrerupere (rulat la pornire).
+
+## downloader: PDF-uri
+
+- URL: `https://export.arxiv.org/pdf/<id>v<n>` (decizia 2), o singură conexiune.
+- Înaintea fiecărei cereri: `pdf_limiter` (≥ 15 s între PDF-uri) și `global_limiter` (≥ 3 s față de orice altă cerere, inclusiv API).
+- Flux: `.part` (cu `fsync`) → `pdfcheck_verify` (C) → `pdfcheck_rename` atomic → `mark_done` în tranzacție → `index.csv` actualizat în toate subcategoriile articolului.
+- Dacă PDF-ul final există deja și e valid (crash între redenumire și scrierea în bază), se marchează `done` fără nicio cerere.
+- HTTP 403 → `ArxivForbidden`, propagat imediat; `.part` se șterge, articolul rămâne `pending`.
+- 404 și alte erori definitive, sau conținut care nu e PDF → `failed` cu motivul.
+- 408/429/5xx sau erori de rețea → `TransientDownloadError`; după 3 încercări → `failed`.
+
+## worker: un pas de lucru
+
+`Worker.step()` face exact o unitate de lucru și întoarce `(acțiune, detaliu)`:
+1. dacă există blocare 403 salvată → `("blocked", motiv)`, fără nicio cerere;
+2. prima subcategorie care mai are nevoie de metadate → o pagină (`max_results` = min(2000, max(100, 2 × plafon)));
+3. altfel următorul PDF `pending` → descărcare;
+4. altfel `("idle", "")`.
+
+Erorile API tranzitorii se propagă (runner-ul aplică backoff); după 5 la rând pe aceeași subcategorie, recoltarea ei se închide și motivul se salvează în `settings.harvest_failed`. `prepare()` rulează la pornire: șterge `.part`, aplică plafonul curent, rescrie `index.csv`. Blocarea 403 se ridică doar manual (`clear_block`, buton în UI).
