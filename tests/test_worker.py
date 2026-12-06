@@ -101,9 +101,12 @@ def test_transient_harvest_error_propagates_then_marks_failed(tmp_path, db):
         with pytest.raises(ArxivApiError):
             worker.step()
     assert worker.step() == ("harvest_failed", "cs.GL")
-    assert not db.needs_harvest("cs.GL", 20)
     assert "pagina goala" in db.get_setting("harvest_failed")["cs.GL"]
     assert worker.step() == ("idle", "")
+    worker.prepare()
+    assert db.get_setting("harvest_failed") == {}
+    worker.client.opener.responses.append(feed(0, 0, []))
+    assert worker.step() == ("harvest", "cs.GL")
 
 
 def test_prepare_cleans_parts_and_applies_cap(tmp_path, db):
@@ -124,3 +127,23 @@ def test_clear_block(tmp_path, db):
     worker.step()
     worker.clear_block()
     assert db.get_setting("blocked") is None
+
+
+def test_failed_download_frees_slot_for_skipped(tmp_path, db):
+    db.record_page("cs.GL", [make_entry("a", day=2), make_entry("b", day=1)], STATE, True, 1)
+    worker, _, _ = make_worker(tmp_path, db, [], per_category_limit=1)
+
+    def fail(row):
+        db.mark_failed(row["arxiv_id"], "HTTP 404")
+        return "failed"
+
+    worker.downloader.download = fail
+    assert worker.step() == ("download", "a")
+    assert db.next_pending(["cs.GL"])["arxiv_id"] == "b"
+
+
+def test_retry_failed_uses_cap(tmp_path, db):
+    db.record_page("cs.GL", [make_entry("a")], STATE, True, 20)
+    db.mark_failed("a", "x")
+    worker, _, _ = make_worker(tmp_path, db, [])
+    assert worker.retry_failed() == 1

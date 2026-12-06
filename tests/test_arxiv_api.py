@@ -138,6 +138,36 @@ def test_rate_limiter_waits_between_calls():
     assert clock.sleeps == [pytest.approx(2)]
 
 
+def test_rate_limiter_counts_from_request_end():
+    clock = FakeClock()
+    limiter = RateLimiter(3, clock=clock.time, sleep=clock.sleep)
+    limiter.wait()
+    clock.now += 20
+    limiter.done()
+    clock.now += 1
+    limiter.wait()
+    assert clock.sleeps == [pytest.approx(2)]
+
+
+def test_rate_limiter_seeded_from_previous_run():
+    clock = FakeClock()
+    saved = []
+    limiter = RateLimiter(
+        15, clock=clock.time, sleep=clock.sleep, last=clock.now - 5, on_done=saved.append
+    )
+    limiter.wait()
+    assert clock.sleeps == [pytest.approx(10)]
+    limiter.done()
+    assert saved == [clock.now]
+
+
+def test_rate_limiter_ignores_future_saved_time():
+    clock = FakeClock()
+    limiter = RateLimiter(15, clock=clock.time, sleep=clock.sleep, last=clock.now + 9999)
+    limiter.wait()
+    assert clock.sleeps == [15]
+
+
 def test_rate_limiter_rejects_interval_below_3():
     with pytest.raises(ValueError):
         RateLimiter(2)

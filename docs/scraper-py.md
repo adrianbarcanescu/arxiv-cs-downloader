@@ -7,7 +7,7 @@ Sursă: https://info.arxiv.org/help/api/user-manual.html și https://info.arxiv.
 - Endpoint: `https://export.arxiv.org/api/query` (gazda dedicată pentru acces automat).
 - Interogare: `cat:<cod> AND submittedDate:[YYYYMMDD0000 TO YYYYMMDD2359]` (GMT), sortare `submittedDate` (descrescător în harvester: cele mai noi întâi).
 - Paginare: `max_results` ≤ 2000 pe cerere, `start + max_results` ≤ 30000 pe interogare.
-- `RateLimiter`: cel puțin 3 secunde între cereri, o singură conexiune (cereri secvențiale).
+- `RateLimiter`: intervalul se măsoară de la **sfârșitul** cererii anterioare (`done()`), iar momentul ei se salvează în SQLite și se reîncarcă la pornire, deci ritmul se respectă și după repornire sau crash. O singură conexiune (cereri secvențiale).
 - HTTP 403 → `ArxivForbidden`, fără reîncercări. Alte erori HTTP sau de rețea → `ArxivApiError`, fără reîncercări.
 - Erorile API vin ca feed Atom cu o intrare al cărei `id` începe cu `http://arxiv.org/api/errors`; se transformă în `ArxivApiError`.
 - Pagină goală înainte de `totalResults` → `ArxivApiError` (intervalul se marchează eșuat și se reia), nu oprire tăcută.
@@ -58,7 +58,8 @@ Reguli:
 - Dacă PDF-ul final există deja și e valid (crash între redenumire și scrierea în bază), se marchează `done` fără nicio cerere.
 - HTTP 403 → `ArxivForbidden`, propagat imediat; `.part` se șterge, articolul rămâne `pending`.
 - 404 și alte erori definitive, sau conținut care nu e PDF → `failed` cu motivul.
-- 408/429/5xx sau erori de rețea → `TransientDownloadError`; după 3 încercări → `failed`.
+- 408/429/5xx, erori de rețea, `Content-Length` nerespectat, redenumire blocată (antivirus) sau erori de disc → `TransientDownloadError`; după 3 încercări → `failed`. O cale imposibilă (folder prea lung) → `failed` imediat.
+- `index.csv` blocat (ex. deschis în Excel) nu oprește descărcarea: se scrie un avertisment în jurnal și indexul se reface la următoarea actualizare.
 
 ## worker: un pas de lucru
 
@@ -68,4 +69,8 @@ Reguli:
 3. altfel următorul PDF `pending` → descărcare;
 4. altfel `("idle", "")`.
 
-Erorile API tranzitorii se propagă (runner-ul aplică backoff); după 5 la rând pe aceeași subcategorie, recoltarea ei se închide și motivul se salvează în `settings.harvest_failed`. `prepare()` rulează la pornire: șterge `.part`, aplică plafonul curent, rescrie `index.csv`. Blocarea 403 se ridică doar manual (`clear_block`, buton în UI).
+Erorile API tranzitorii se propagă (runner-ul aplică backoff); după 5 la rând pe aceeași subcategorie, recoltarea ei se suspendă (motivul în `settings.harvest_failed`) și se reia la următoarea pornire. După fiecare descărcare se reaplică plafonul, deci un PDF `failed` eliberează locul pentru următorul articol `skipped`. `retry_failed()` repune articolele eșuate în coadă doar cât permite plafonul. `prepare()` rulează la pornire: șterge `.part`, aplică plafonul curent, rescrie `index.csv`. Blocarea 403 se ridică doar manual (`clear_block`, buton în UI).
+
+### Limită cunoscută: `index.csv`
+
+Indexul conține articolele întâlnite în timpul recoltării, adică cele mai noi articole ale subcategoriei până la atingerea plafonului, plus cross-list-urile lor, nu tot catalogul subcategoriei. Un index complet ar cere recoltarea în masă a metadatelor prin API, iar `bulk_data.html` recomandă pentru asta alte mecanisme.

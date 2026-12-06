@@ -37,6 +37,26 @@ def test_pdf_path_shortens_long_title(tmp_path):
     assert not path.stem.endswith((" ", "."))
 
 
+def test_pdf_path_counts_utf16_units(tmp_path):
+    path = pdf_path(tmp_path, "2301.00001", 1, "𝓐" * 300)
+    assert len(str(path).encode("utf-16-le")) // 2 + len(".part") <= MAX_PATH_CHARS
+
+
+def test_write_index_survives_locked_target(tmp_path, monkeypatch):
+    import os as os_module
+
+    db = QueueDB(tmp_path / "q.sqlite")
+    db.record_page("cs.GL", [make_entry("a")], STATE, True, 10)
+
+    def locked(source, target):
+        raise PermissionError("index.csv deschis in Excel")
+
+    monkeypatch.setattr(os_module, "replace", locked)
+    assert write_index(db, tmp_path / "CS", "cs.GL") is None
+    db.close()
+    assert not list((tmp_path / "CS" / "General Literature").glob("*.tmp"))
+
+
 def test_pdf_path_folder_too_long_raises(tmp_path):
     with pytest.raises(OrganizerError):
         pdf_path(tmp_path / ("x" * 250), "2301.00001", 1, "T")

@@ -145,20 +145,33 @@ def parse_feed(data):
 
 
 class RateLimiter:
-    def __init__(self, interval, clock=time.monotonic, sleep=time.sleep):
+    def __init__(
+        self,
+        interval,
+        clock=time.time,
+        sleep=time.sleep,
+        last=None,
+        on_done=None,
+    ):
         if not interval >= MIN_INTERVAL_SECONDS:
             raise ValueError(f"interval minim {MIN_INTERVAL_SECONDS} secunde")
         self.interval = interval
         self.clock = clock
         self.sleep = sleep
-        self.last = None
+        self.last = last
+        self.on_done = on_done
 
     def wait(self):
         if self.last is not None:
             remaining = self.interval - (self.clock() - self.last)
             if remaining > 0:
-                self.sleep(remaining)
+                self.sleep(min(remaining, self.interval))
         self.last = self.clock()
+
+    def done(self):
+        self.last = self.clock()
+        if self.on_done is not None:
+            self.on_done(self.last)
 
 
 def urllib_opener(url):
@@ -184,5 +197,9 @@ class ArxivClient:
     def query(self, search_query, start, max_results, descending=False):
         url = build_url(search_query, start, max_results, descending)
         self.limiter.wait()
-        return parse_feed(self.opener(url))
+        try:
+            data = self.opener(url)
+        finally:
+            self.limiter.done()
+        return parse_feed(data)
 

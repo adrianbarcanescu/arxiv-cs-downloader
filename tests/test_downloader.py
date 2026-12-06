@@ -17,9 +17,13 @@ from test_queue_db import STATE, make_entry
 class CountingLimiter:
     def __init__(self):
         self.calls = 0
+        self.done_calls = 0
 
     def wait(self):
         self.calls += 1
+
+    def done(self):
+        self.done_calls += 1
 
 
 class FakeFetch:
@@ -86,6 +90,7 @@ def test_download_success(setup):
     assert not list(root.rglob("*.part"))
     assert fetch.urls == ["https://export.arxiv.org/pdf/2301.00001v1"]
     assert [limiter.calls for limiter in limiters] == [1, 1]
+    assert [limiter.done_calls for limiter in limiters] == [1, 1]
     for name in ("General Literature", "Artificial Intelligence"):
         with open(root / name / "index.csv", encoding="utf-8-sig") as handle:
             assert list(csv.DictReader(handle))[0]["status"] == "done"
@@ -138,3 +143,36 @@ def test_existing_valid_file_is_recovered_without_request(setup):
     assert downloader.download(row(db)) == "done"
     assert fetch.urls == []
     assert [limiter.calls for limiter in limiters] == [0, 0]
+
+
+def test_rename_failure_counts_attempts(setup, monkeypatch):
+    from arxivdl.pdfcheck import PdfCheckError
+
+    db, make, root, _ = setup
+    downloader, _ = make([VALID, VALID], max_attempts=2)
+
+    def locked(source, target):
+        raise PdfCheckError("redenumire esuata (Win32 32)")
+
+    monkeypatch.setattr(downloader.checker, "rename", locked)
+    with pytest.raises(TransientDownloadError):
+        downloader.download(row(db))
+    assert row(db)["attempts"] == 1
+    assert downloader.download(row(db)) == "failed"
+    assert not list(root.rglob("*.part"))
+
+
+def test_path_error_fails_without_request(setup, monkeypatch):
+    from arxivdl import downloader as downloader_module
+    from arxivdl.organizer import OrganizerError
+
+    db, make, _, _ = setup
+
+    def too_long(*args):
+        raise OrganizerError("cale prea lunga")
+
+    monkeypatch.setattr(downloader_module, "pdf_path", too_long)
+    downloader, fetch = make([])
+    assert downloader.download(row(db)) == "failed"
+    assert row(db)["error"] == "cale prea lunga"
+    assert fetch.urls == []

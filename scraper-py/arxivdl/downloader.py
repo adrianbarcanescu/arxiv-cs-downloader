@@ -4,7 +4,14 @@ import urllib.error
 import urllib.request
 
 from arxivdl.arxiv_api import TIMEOUT_SECONDS, USER_AGENT, ArxivForbidden
-from arxivdl.organizer import PART_SUFFIX, category_folder, pdf_path, write_index
+from arxivdl.organizer import (
+    PART_SUFFIX,
+    OrganizerError,
+    category_folder,
+    pdf_path,
+    write_index,
+)
+from arxivdl.pdfcheck import PdfCheckError
 
 PDF_BASE = "https://export.arxiv.org/pdf/"
 CHUNK_BYTES = 1 << 16
@@ -27,14 +34,21 @@ def urllib_fetch(url, destination):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            expected = response.headers.get("Content-Length")
+            received = 0
             with open(destination, "wb") as handle:
                 while True:
                     chunk = response.read(CHUNK_BYTES)
                     if not chunk:
                         break
                     handle.write(chunk)
+                    received += len(chunk)
                 handle.flush()
                 os.fsync(handle.fileno())
+            if expected is not None and expected.isdigit() and int(expected) != received:
+                raise TransientDownloadError(
+                    f"descarcare incompleta: {received} din {expected} octeti"
+                )
     except urllib.error.HTTPError as exc:
         if exc.code == 403:
             raise ArxivForbidden(f"HTTP 403 pentru {url}") from exc
@@ -78,20 +92,43 @@ class Downloader:
         self._refresh_indexes(arxiv_id)
         return "failed"
 
+    def _retry_or_fail(self, arxiv_id, part, reason):
+        if part is not None:
+            part.unlink(missing_ok=True)
+        if self.queue.bump_attempts(arxiv_id) >= self.max_attempts:
+            return self._fail(arxiv_id, reason)
+        raise TransientDownloadError(reason)
+
     def download(self, row):
         arxiv_id = row["arxiv_id"]
-        folder = category_folder(self.pdf_root, row["primary_category"])
-        target = pdf_path(folder, arxiv_id, row["version"], row["title"])
+        try:
+            folder = category_folder(self.pdf_root, row["primary_category"])
+            target = pdf_path(folder, arxiv_id, row["version"], row["title"])
+        except OrganizerError as exc:
+            return self._fail(arxiv_id, str(exc))
+        except OSError as exc:
+            return self._retry_or_fail(arxiv_id, None, f"folder: {exc}")
+        part = target.with_name(target.name + PART_SUFFIX)
+        try:
+            return self._download(row, target, part)
+        except (PdfCheckError, OSError) as exc:
+            return self._retry_or_fail(arxiv_id, part, str(exc))
+
+    def _download(self, row, target, part):
+        arxiv_id = row["arxiv_id"]
         if target.exists():
             existing = self.checker.verify(target)
             if existing.ok:
                 return self._finish(arxiv_id, target, existing)
 
-        part = target.with_name(target.name + PART_SUFFIX)
         self.pdf_limiter.wait()
         self.global_limiter.wait()
         try:
-            self.fetch(pdf_url(arxiv_id, row["version"]), part)
+            try:
+                self.fetch(pdf_url(arxiv_id, row["version"]), part)
+            finally:
+                self.pdf_limiter.done()
+                self.global_limiter.done()
         except ArxivForbidden:
             part.unlink(missing_ok=True)
             raise
@@ -99,10 +136,7 @@ class Downloader:
             part.unlink(missing_ok=True)
             return self._fail(arxiv_id, str(exc))
         except TransientDownloadError as exc:
-            part.unlink(missing_ok=True)
-            if self.queue.bump_attempts(arxiv_id) >= self.max_attempts:
-                return self._fail(arxiv_id, str(exc))
-            raise
+            return self._retry_or_fail(arxiv_id, part, str(exc))
 
         result = self.checker.verify(part)
         if not result.ok:

@@ -206,14 +206,31 @@ class QueueDB:
                 "SELECT attempts FROM articles WHERE arxiv_id = ?", (arxiv_id,)
             ).fetchone()[0]
 
-    def retry_failed(self):
+    def retry_failed(self, cap):
         with self.transaction():
-            cursor = self.connection.execute(
-                "UPDATE articles SET status = 'pending', attempts = 0, error = NULL,"
-                " changed_at = ? WHERE status = 'failed'",
-                (_now(),),
-            )
-            return cursor.rowcount
+            categories = [
+                row[0]
+                for row in self.connection.execute(
+                    "SELECT DISTINCT primary_category FROM articles WHERE status = 'failed'"
+                )
+            ]
+            revived = 0
+            for category in categories:
+                free = cap - self._active_count(category)
+                rows = self.connection.execute(
+                    "SELECT arxiv_id FROM articles WHERE primary_category = ?"
+                    " AND status = 'failed' ORDER BY published DESC, arxiv_id DESC",
+                    (category,),
+                ).fetchall()
+                for index, row in enumerate(rows):
+                    status = "pending" if index < free else "skipped"
+                    self.connection.execute(
+                        "UPDATE articles SET status = ?, attempts = 0, error = NULL,"
+                        " changed_at = ? WHERE arxiv_id = ?",
+                        (status, _now(), row["arxiv_id"]),
+                    )
+                    revived += status == "pending"
+            return revived
 
     def categories_of(self, arxiv_id):
         rows = self.connection.execute(

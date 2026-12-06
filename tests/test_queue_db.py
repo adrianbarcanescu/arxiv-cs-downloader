@@ -137,7 +137,7 @@ def test_mark_failed_and_retry(db):
     db.mark_failed("a", "HTTP 404")
     row = db.connection.execute("SELECT * FROM articles").fetchone()
     assert row["status"] == "failed" and row["error"] == "HTTP 404"
-    assert db.retry_failed() == 1
+    assert db.retry_failed(cap=10) == 1
     row = db.connection.execute("SELECT * FROM articles").fetchone()
     assert row["status"] == "pending" and row["attempts"] == 0
 
@@ -178,3 +178,12 @@ def test_record_page_is_atomic(db):
         db.record_page("cs.GL", [make_entry("a"), bad], STATE, False, 10)
     assert statuses(db) == {}
     assert db.harvest_state("cs.GL") is None
+
+
+def test_retry_failed_respects_cap(db):
+    db.record_page("cs.GL", [make_entry("a", day=3), make_entry("b", day=2)], STATE, True, 10)
+    db.mark_failed("a", "x")
+    db.mark_failed("b", "x")
+    db.record_page("cs.GL", [make_entry("c", day=1)], STATE, True, 10)
+    assert db.retry_failed(cap=2) == 1
+    assert statuses(db) == {"a": "pending", "b": "skipped", "c": "pending"}

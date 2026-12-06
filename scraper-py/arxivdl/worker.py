@@ -29,6 +29,8 @@ class Worker:
         return min(MAX_PAGE_SIZE, max(MIN_PAGE_SIZE, 2 * self.cap))
 
     def prepare(self):
+        self.queue.set_setting("harvest_failed", {})
+        self.queue.set_setting("harvest_errors", {})
         removed = cleanup_parts(self.config.pdf_root)
         promoted = 0
         for category in self.config.categories:
@@ -41,6 +43,9 @@ class Worker:
 
     def clear_block(self):
         self.queue.set_setting("blocked", None)
+
+    def retry_failed(self):
+        return self.queue.retry_failed(self.cap)
 
     def _block(self, exc):
         reason = str(exc)
@@ -72,7 +77,6 @@ class Worker:
             failed = self.queue.get_setting("harvest_failed", {})
             failed[category] = str(exc)
             self.queue.set_setting("harvest_failed", failed)
-            self.queue.record_page(category, [], state, True, self.cap)
             return ("harvest_failed", category)
         self.queue.record_page(category, items, state, finished, self.cap)
         errors = self.queue.get_setting("harvest_errors", {})
@@ -85,13 +89,15 @@ class Worker:
         if blocked:
             return ("blocked", blocked["reason"])
         try:
+            failed = self.queue.get_setting("harvest_failed", {})
             for category in self.config.categories:
-                if self.queue.needs_harvest(category, self.cap):
+                if category not in failed and self.queue.needs_harvest(category, self.cap):
                     return self._harvest(category)
             row = self.queue.next_pending(self.config.categories)
             if row is None:
                 return ("idle", "")
             self.downloader.download(row)
+            self.queue.apply_cap(row["primary_category"], self.cap)
             return ("download", row["arxiv_id"])
         except ArxivForbidden as exc:
             return self._block(exc)
